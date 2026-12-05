@@ -1,0 +1,70 @@
+// Guardrails (modules 3, 5, 6) — pure code, no AI.
+// Turns the AI's suggestions into decision items we can trust:
+//   1. every one of the 9 decisions is present exactly once
+//   2. confirmed/unclear items must carry a quote that really exists in the text
+//   3. a quote from a source the AI was not allowed to use is rejected
+//   4. "Confirmed" items that rest on a vague word become "Unclear"
+// Code can only LOWER confidence here, never raise it.
+
+import { DECISION_KEYS, type AiOutput, type DecisionItem, type TextSource } from "@/lib/types";
+import { verifyQuote } from "./verifyQuotes";
+import { vagueTermsFor } from "./vagueTerms";
+
+export interface SourceTexts {
+  request: string;
+  reply: string | null;
+}
+
+const QUOTE_NOT_FOUND =
+  "The AI's supporting words could not be found in the text, so this is treated as not stated.";
+
+export function applyGuardrails(
+  ai: AiOutput,
+  texts: SourceTexts,
+  allowed: TextSource[],
+): DecisionItem[] {
+  return DECISION_KEYS.map((key): DecisionItem => {
+    const suggestion = ai.decisions.find((d) => d.key === key);
+    const base: DecisionItem = {
+      key,
+      status: "missing",
+      confirmedBy: null,
+      quote: null,
+      conflictQuote: null,
+      note: "Not mentioned.",
+      userValue: null,
+      vagueTerms: [],
+    };
+    if (!suggestion || suggestion.status === "missing") {
+      return { ...base, note: suggestion?.note?.trim() || base.note };
+    }
+
+    // Confirmed or unclear: needs a real quote from an allowed source.
+    const source: TextSource = suggestion.source ?? allowed[0];
+    const sourceText = source === "request" ? texts.request : texts.reply;
+    if (!suggestion.quote || !allowed.includes(source) || !sourceText) {
+      return { ...base, note: QUOTE_NOT_FOUND };
+    }
+    const quote = verifyQuote(sourceText, suggestion.quote, source);
+    if (!quote) {
+      return { ...base, note: QUOTE_NOT_FOUND };
+    }
+
+    const vague = vagueTermsFor(quote.text, key);
+    let status = suggestion.status;
+    let note = suggestion.note.trim();
+    if (status === "confirmed" && vague.length > 0) {
+      status = "unclear";
+      note = `${note} Contains vague wording (${vague.join(", ")}), so it still needs confirming.`.trim();
+    }
+
+    return {
+      ...base,
+      status,
+      confirmedBy: status === "confirmed" ? source : null,
+      quote,
+      note,
+      vagueTerms: vague,
+    };
+  });
+}

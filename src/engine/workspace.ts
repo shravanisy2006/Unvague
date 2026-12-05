@@ -1,0 +1,162 @@
+// Workspace functions — the ONLY way the screen should change review state.
+// Every function returns a NEW Workspace (nothing is changed in place), and
+// rebuilds the brief, checklist, questions and score so they always match.
+// All of this runs in the browser; nothing is sent to a server.
+
+import type {
+  Analysis,
+  DecisionItem,
+  DecisionKey,
+  ReplyUpdate,
+  Workspace,
+} from "@/lib/types";
+import { computeReadiness } from "@/lib/score";
+import { buildBrief, buildChecklist } from "./buildBrief";
+import { buildQuestions } from "./questions";
+import { linkFlagsToQuestions } from "./analysis";
+import { findVagueTerms } from "./vagueTerms";
+
+/** Decisions as shown on screen: client's words + pending conflicts + user answers. */
+function effectiveDecisions(
+  analysis: Analysis,
+  userAnswers: Workspace["userAnswers"],
+  pendingReply: ReplyUpdate[],
+): DecisionItem[] {
+  return analysis.decisions.map((d) => {
+    const answer = userAnswers[d.key];
+    const conflict = pendingReply.find((u) => u.kind === "conflict" && u.key === d.key && u.accepted === null);
+    if (conflict) {
+      return {
+        ...d,
+        status: "conflict",
+        confirmedBy: null,
+        quote: conflict.quote,
+        conflictQuote: d.quote,
+        note: conflict.note,
+        userValue: answer ?? d.userValue,
+      };
+    }
+    if (answer !== undefined) {
+      return { ...d, status: "confirmed", confirmedBy: "user", userValue: answer };
+    }
+    return d;
+  });
+}
+
+function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "readiness"> & Partial<Workspace>): Workspace {
+  const decisions = effectiveDecisions(ws.analysis, ws.userAnswers, ws.pendingReply);
+  const questions = buildQuestions(decisions).map((q) => ({
+    ...q,
+    text: ws.questionEdits[q.id] ?? q.text,
+  }));
+  const analysis: Analysis = {
+    ...ws.analysis,
+    questions,
+    vagueFlags: linkFlagsToQuestions(ws.analysis.vagueFlags, decisions),
+  };
+  return {
+    analysis,
+    userAnswers: ws.userAnswers,
+    questionEdits: ws.questionEdits,
+    decisions,
+    brief: buildBrief(decisions),
+    checklist: buildChecklist(decisions, ws.checklist ?? []),
+    questions,
+    readiness: computeReadiness(decisions),
+    pendingReply: ws.pendingReply,
+  };
+}
+
+/** Start a workspace from a fresh analysis (step 1). */
+export function createWorkspace(analysis: Analysis): Workspace {
+  return rebuild({ analysis, userAnswers: {}, questionEdits: {}, checklist: [], pendingReply: [] });
+}
+
+/**
+ * The user types an answer they already know, or edits a brief field.
+ * It becomes "Confirmed by you". An empty answer removes it again.
+ */
+export function applyUserAnswer(ws: Workspace, key: DecisionKey, text: string): Workspace {
+  const userAnswers = { ...ws.userAnswers };
+  const clean = text.trim();
+  if (clean) userAnswers[key] = clean;
+  else delete userAnswers[key];
+  return rebuild({ ...ws, userAnswers });
+}
+
+/** Tick or untick a checklist item. */
+export function setChecklistDone(ws: Workspace, id: string, done: boolean): Workspace {
+  return { ...ws, checklist: ws.checklist.map((c) => (c.id === id ? { ...c, done } : c)) };
+}
+
+/** The user rewords a question. An empty text restores the original wording. */
+export function editQuestion(ws: Workspace, id: string, text: string): Workspace {
+  const questionEdits = { ...ws.questionEdits };
+  if (text.trim()) questionEdits[id] = text;
+  else delete questionEdits[id];
+  return rebuild({ ...ws, questionEdits });
+}
+
+/** Step 3: store the client's reply and the proposed updates (all waiting for a decision). */
+export function setPendingReply(ws: Workspace, reply: string, updates: ReplyUpdate[]): Workspace {
+  const requestFlags = ws.analysis.vagueFlags.filter((f) => f.source === "request");
+  const analysis: Analysis = {
+    ...ws.analysis,
+    reply,
+    vagueFlags: [...requestFlags, ...findVagueTerms(reply, "reply")],
+  };
+  return rebuild({ ...ws, analysis, pendingReply: updates.map((u) => ({ ...u, accepted: null })) });
+}
+
+/** Accept (true) or reject (false) one proposed update. Nothing is applied yet. */
+export function decideReplyUpdate(ws: Workspace, id: string, accepted: boolean): Workspace {
+  return rebuild({
+    ...ws,
+    pendingReply: ws.pendingReply.map((u) => (u.id === id ? { ...u, accepted } : u)),
+  });
+}
+
+/** Apply every accepted update, drop rejected ones, keep undecided ones pending. */
+export function applyDecidedReplyUpdates(ws: Workspace): Workspace {
+  const userAnswers = { ...ws.userAnswers };
+  const scopeChanges = [...ws.analysis.scopeChanges];
+  const decisions = ws.analysis.decisions.map((d) => {
+    const u = ws.pendingReply.find((x) => x.key === d.key && x.accepted === true);
+    if (!u) return d;
+    if (u.kind === "answered" || u.kind === "conflict") {
+      delete userAnswers[d.key]; // the client's own words now settle it
+      return {
+        ...d,
+        status: "confirmed" as const,
+        confirmedBy: "reply" as const,
+        quote: u.quote,
+        conflictQuote: null,
+        note: u.note,
+        userValue: null,
+        vagueTerms: [],
+      };
+    }
+    if (u.kind === "stillVague" && d.status !== "confirmed") {
+      return { ...d, status: "unclear" as const, confirmedBy: null, quote: u.quote, note: u.note };
+    }
+    return d;
+  });
+  for (const u of ws.pendingReply) {
+    if (u.kind === "newScope" && u.accepted === true) scopeChanges.push({ quote: u.quote, note: u.note });
+  }
+  return rebuild({
+    ...ws,
+    userAnswers,
+    analysis: { ...ws.analysis, decisions, scopeChanges },
+    pendingReply: ws.pendingReply.filter((u) => u.accepted === null),
+  });
+}
+
+/** Demo shortcut ("Simulate client reply"): accept everything except conflicts, then apply. */
+export function acceptAllReplyUpdates(ws: Workspace): Workspace {
+  let next = ws;
+  for (const u of ws.pendingReply) {
+    if (u.kind !== "conflict") next = decideReplyUpdate(next, u.id, true);
+  }
+  return applyDecidedReplyUpdates(next);
+}

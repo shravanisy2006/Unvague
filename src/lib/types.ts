@@ -118,7 +118,8 @@ export const AiDecisionSchema = z.object({
 });
 
 export const AiOutputSchema = z.object({
-  decisions: z.array(AiDecisionSchema).length(9),
+  // Usually 9 items. Missing or duplicate keys are repaired by the guardrails.
+  decisions: z.array(AiDecisionSchema).min(1).max(12),
   extraVagueTerms: z.array(z.string()), // shown as "AI-suggested"
   newScope: z.array(z.object({ quote: z.string(), note: z.string() })), // reply pass only
 });
@@ -127,9 +128,91 @@ export type AiOutput = z.infer<typeof AiOutputSchema>;
 // ---------------------------------------------------------------------------
 // What the browser sends to /api/analyze
 // ---------------------------------------------------------------------------
-export const AnalyzeRequestSchema = z.object({
-  mode: z.enum(["request", "reply"]),
-  request: z.string().trim().min(1, "Paste a request first").max(12000, "Request is too long"),
-  reply: z.string().trim().max(12000, "Reply is too long").optional(),
-});
+const RequestTextSchema = z
+  .string()
+  .trim()
+  .min(1, "Paste a request first")
+  .max(12000, "Request is too long (max 12,000 characters)");
+
+export const AnalyzeRequestSchema = z.discriminatedUnion("mode", [
+  // Step 1: analyse a new request
+  z.object({ mode: z.literal("request"), request: RequestTextSchema }),
+  // Step 3: analyse the client's reply against the current review
+  z.object({
+    mode: z.literal("reply"),
+    request: RequestTextSchema,
+    reply: z
+      .string()
+      .trim()
+      .min(1, "Paste the client's reply first")
+      .max(12000, "Reply is too long (max 12,000 characters)"),
+    analysis: AnalysisSchema,
+  }),
+]);
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
+
+// ===========================================================================
+// SHARED CONTRACT between Person A (engine) and Person B (screens)
+// ===========================================================================
+
+// Lifecycle phase used to group the checklist.
+export type Phase = "before" | "during" | "handoff";
+
+// One brief field per decision. value === null is shown as "To be confirmed".
+export interface BriefField {
+  key: DecisionKey;
+  label: string;
+  value: string | null;
+  basis: ConfirmedBy | null; // request | reply | user — drives the badge
+  edited: boolean; // true once the user typed their own text
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+  decision: DecisionKey | null;
+  phase: Phase;
+  blocked: boolean; // true while its decision is not confirmed
+}
+
+// One proposed change from the client's reply. Nothing applies until accepted.
+export type ReplyUpdateKind = "answered" | "stillVague" | "conflict" | "newScope";
+
+export interface ReplyUpdate {
+  id: string;
+  key: DecisionKey | null; // null for newScope
+  kind: ReplyUpdateKind;
+  quote: Quote; // always from the reply, verified by code
+  note: string;
+  previous: DecisionItem | null; // what the review said before the reply
+  accepted: boolean | null; // null = waiting for the user
+}
+
+export interface Readiness {
+  confirmed: number; // how many of the 9 decisions are confirmed
+  total: number; // always 9
+  weighted: number; // 0–100 using the published weights
+}
+
+// Everything the screen holds. Lives in browser memory only.
+// Build it with createWorkspace() and change it only with the functions in
+// src/engine/workspace.ts, so derived parts (brief, checklist, questions,
+// score) always stay in sync.
+export interface Workspace {
+  analysis: Analysis; // what the client's own words say (request + accepted reply)
+  userAnswers: Partial<Record<DecisionKey, string>>; // "Confirmed by you"
+  questionEdits: Record<string, string>; // question id -> user's wording
+  decisions: DecisionItem[]; // analysis + user answers (what the screen shows)
+  brief: BriefField[];
+  checklist: ChecklistItem[];
+  questions: ClientQuestion[];
+  readiness: Readiness;
+  pendingReply: ReplyUpdate[];
+}
+
+// API responses from POST /api/analyze
+export type AnalyzeResponse =
+  | { ok: true; mode: "request"; analysis: Analysis; fromSample: boolean }
+  | { ok: true; mode: "reply"; updates: ReplyUpdate[]; fromSample: boolean }
+  | { ok: false; error: string; retryable: boolean };

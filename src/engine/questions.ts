@@ -1,0 +1,42 @@
+// Question ranker (module 7) — pure code, no AI.
+// One question per decision that is not confirmed, in a fixed priority order
+// (what blocks work most comes first), at most 7.
+
+import { DECISION_BY_KEY, DECISIONS } from "@/lib/decisions";
+import type { ClientQuestion, DecisionItem, DecisionKey } from "@/lib/types";
+
+export const MAX_QUESTIONS = 7;
+
+export const questionId = (key: DecisionKey) => `q-${key}`;
+
+function shorten(text: string, max = 60): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 20 ? cut.lastIndexOf(" ") : max)}…`;
+}
+
+export function questionFor(d: DecisionItem): string | null {
+  const info = DECISION_BY_KEY[d.key];
+  if (d.status === "confirmed") return null;
+  if (d.status === "conflict" && d.quote && d.conflictQuote) {
+    return `Earlier you mentioned "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which should we go with for ${info.label.toLowerCase()}?`;
+  }
+  if (d.status === "unclear" && d.quote) {
+    return info.askUnclear.replace("{quote}", shorten(d.quote.text));
+  }
+  return info.askMissing;
+}
+
+export function buildQuestions(decisions: DecisionItem[]): ClientQuestion[] {
+  const byKey = new Map(decisions.map((d) => [d.key, d]));
+  const out: ClientQuestion[] = [];
+  for (const info of [...DECISIONS].sort((a, b) => a.questionOrder - b.questionOrder)) {
+    const d = byKey.get(info.key);
+    if (!d) continue;
+    const text = questionFor(d);
+    if (text) out.push({ id: questionId(info.key), decision: info.key, text });
+    if (out.length === MAX_QUESTIONS) break;
+  }
+  return out;
+}

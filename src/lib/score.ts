@@ -3,13 +3,9 @@
 // Weighted: the sum of the weights of confirmed decisions, out of 100.
 
 import { DECISION_BY_KEY } from "./decisions";
-import type { DecisionItem } from "./types";
+import type { DecisionItem, Readiness } from "./types";
 
-export interface Readiness {
-  confirmed: number;
-  total: number;
-  weighted: number;
-}
+export type { Readiness };
 
 export function computeReadiness(decisions: DecisionItem[]): Readiness {
   const confirmed = decisions.filter((d) => d.status === "confirmed");

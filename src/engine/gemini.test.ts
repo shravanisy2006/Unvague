@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cafeRequestAi, cafeSample } from "@/data/sampleReview";
+
+// Fake Gemini responses so tests never need a real API key.
+function geminiReply(output: unknown, status = 200) {
+  return new Response(
+    JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(output) }] } }] }),
+    { status },
+  );
+}
+
+describe("Gemini client", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_MODEL = "test-model";
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("falls back to an older request format when the API rejects the newer one", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 400 }))
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("system", "user");
+    expect(out.decisions).toHaveLength(9);
+    const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(secondBody.generationConfig.responseJsonSchema).toBeDefined();
+  });
+
+  it("retries once when the AI returns badly shaped JSON, then gives up", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(geminiReply({ nonsense: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput, AiError } = await import("./gemini");
+    await expect(generateAiOutput("s", "u")).rejects.toBeInstanceOf(AiError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports rate limits as retryable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
+    const { generateAiOutput } = await import("./gemini");
+    await expect(generateAiOutput("s", "u")).rejects.toMatchObject({ retryable: true });
+  });
+});
+
+describe("POST /api/analyze", () => {
+  beforeEach(() => vi.resetModules());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const post = async (body: unknown) => {
+    const { POST } = await import("@/app/api/analyze/route");
+    return POST(new Request("http://x/api/analyze", { method: "POST", body: JSON.stringify(body) }));
+  };
+
+  it("serves the café sample without an AI key", async () => {
+    delete process.env.GEMINI_API_KEY;
+    const res = await post({ mode: "request", request: cafeSample.request });
+    const data = await res.json();
+    expect(data.ok).toBe(true);
+    expect(data.fromSample).toBe(true);
+  });
+
+  it("rejects empty input with a friendly message", async () => {
+    const res = await post({ mode: "request", request: "   " });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Paste a request first");
+  });
+
+  it("never invents an analysis for the user's own text when the AI is down", async () => {
+    process.env.GEMINI_API_KEY = "k";
+    process.env.GEMINI_MODEL = "m";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
+    const res = await post({ mode: "request", request: "Need a logo for my gym, fast." });
+    const data = await res.json();
+    expect(data.ok).toBe(false);
+    expect(data.retryable).toBe(true);
+  });
+
+  it("runs the real AI output through the guardrails", async () => {
+    process.env.GEMINI_API_KEY = "k";
+    process.env.GEMINI_MODEL = "m";
+    const invented = {
+      ...cafeRequestAi,
+      decisions: cafeRequestAi.decisions.map((d) =>
+        d.key === "pages" ? { ...d, status: "confirmed", quote: "five pages" } : d,
+      ),
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(geminiReply(invented)));
+    const res = await post({ mode: "request", request: cafeSample.request });
+    const data = await res.json();
+    const pages = data.analysis.decisions.find((d: { key: string }) => d.key === "pages");
+    expect(pages.status).toBe("missing");
+  });
+});

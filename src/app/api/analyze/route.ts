@@ -1,35 +1,87 @@
-// POST /api/analyze (module 1) — starter version.
-// Today it only checks the input. The Gemini call and the checks
-// (modules 2–9) will be added here step by step.
-// Rule: never log or store the pasted text.
+// POST /api/analyze (module 1)
+//   { mode: "request", request }                 -> { ok, mode, analysis, fromSample }
+//   { mode: "reply", request, reply, analysis }   -> { ok, mode, updates, fromSample }
+//   errors                                       -> { ok: false, error, retryable }
+//
+// Privacy rules: nothing is stored, and the pasted text is never logged.
 
-import { AnalyzeRequestSchema } from "@/lib/types";
+import { AnalyzeRequestSchema, type AnalyzeResponse } from "@/lib/types";
+import { assembleAnalysis } from "@/engine/analysis";
+import { resolveReply } from "@/engine/replyResolver";
+import { AiError, aiConfigured, generateAiOutput } from "@/engine/gemini";
+import { REPLY_SYSTEM, REQUEST_SYSTEM, replyPrompt, requestPrompt } from "@/engine/prompt";
+import { cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
+import { sameWording } from "@/engine/verifyQuotes";
+
+export const maxDuration = 30; // seconds (Vercel)
+
+// --- Simple per-visitor rate limit (best effort; resets when the server restarts) ---
+const WINDOW_MS = 60_000;
+const MAX_PER_WINDOW = 12;
+const hits = new Map<string, number[]>();
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear(); // keep memory small
+  return recent.length > MAX_PER_WINDOW;
+}
+
+function json(body: AnalyzeResponse, status = 200) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (rateLimited(ip)) {
+    return json({ ok: false, error: "Too many requests. Please wait a minute and try again.", retryable: true }, 429);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Body must be JSON." }, { status: 400 });
+    return json({ ok: false, error: "The request was not valid JSON.", retryable: false }, 400);
   }
 
   const parsed = AnalyzeRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid input." },
-      { status: 400 },
-    );
+    return json({ ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input.", retryable: false }, 400);
   }
+  const input = parsed.data;
 
-  if (!process.env.GEMINI_API_KEY) {
-    return Response.json(
-      { error: "AI is not connected yet. Add GEMINI_API_KEY to .env.local." },
-      { status: 503 },
-    );
+  // The café demo always works, even without an AI key or during an outage.
+  const isCafe = sameWording(input.request, cafeSample.request);
+  const isCafeReply = input.mode === "reply" && isCafe && sameWording(input.reply, cafeSample.reply!);
+
+  try {
+    if (input.mode === "request") {
+      if (isCafe && !aiConfigured()) {
+        return json({ ok: true, mode: "request", analysis: sampleReview, fromSample: true });
+      }
+      const ai = await generateAiOutput(REQUEST_SYSTEM, requestPrompt(input.request));
+      return json({ ok: true, mode: "request", analysis: assembleAnalysis(input.request, ai), fromSample: false });
+    }
+
+    if (isCafeReply && !aiConfigured()) {
+      return json({ ok: true, mode: "reply", updates: sampleReplyUpdates, fromSample: true });
+    }
+    const current = input.analysis.decisions;
+    const ai = await generateAiOutput(REPLY_SYSTEM, replyPrompt(input.request, input.reply, current));
+    return json({ ok: true, mode: "reply", updates: resolveReply(current, input.reply, ai), fromSample: false });
+  } catch (err) {
+    const aiErr = err instanceof AiError ? err : new AiError("Something went wrong. Please try again.", true);
+    // Only the café sample has a stored, pre-verified result. We never fake an analysis.
+    if (isCafe && aiErr.retryable) {
+      return input.mode === "request"
+        ? json({ ok: true, mode: "request", analysis: sampleReview, fromSample: true })
+        : isCafeReply
+          ? json({ ok: true, mode: "reply", updates: sampleReplyUpdates, fromSample: true })
+          : json({ ok: false, error: aiErr.message, retryable: true }, 503);
+    }
+    console.error("analyze failed:", aiErr.message); // message only, never the pasted text
+    return json({ ok: false, error: aiErr.message, retryable: aiErr.retryable }, aiErr.retryable ? 503 : 500);
   }
-
-  // TODO (module 2): call Gemini with AiOutputSchema as the response schema.
-  // TODO (modules 3–8): shape check, quote verifier, vague-word rule,
-  //                     brief lock, question ranker, score.
-  return Response.json({ error: "Analysis is not built yet." }, { status: 501 });
 }
