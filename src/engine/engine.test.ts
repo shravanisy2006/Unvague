@@ -270,3 +270,25 @@ describe("constraint questions fit the kind of vague word", () => {
     expect(ask("It must be user-friendly.", "user-friendly")).toContain("able to do easily");
   });
 });
+
+describe("hedges and money questions", () => {
+  const request = "We need a 5-page website. Budget is 20,000 rupees, maybe 25,000.";
+
+  it("never confirms a budget the client is still hedging on", () => {
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "constraints", status: "confirmed", quote: "20,000 rupees, maybe 25,000", source: "request", note: "" }]),
+    );
+    const c = a.decisions.find((d) => d.key === "constraints")!;
+    expect(c.status).toBe("unclear");
+    expect(questionFor(c)).toContain("budget range");
+  });
+
+  it("asks for a budget range whenever an unclear constraint mentions money", () => {
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "constraints", status: "unclear", quote: "maybe 25,000", source: "request", note: "" }]),
+    );
+    expect(questionFor(a.decisions.find((d) => d.key === "constraints")!)).toContain("budget range");
+  });
+});

@@ -21,8 +21,10 @@ const STYLE: DecisionKey[] = ["constraints"];
 const AMOUNT: DecisionKey[] = ["pages", "features", "contentNeeded", "deliverables"];
 const QUALITY: DecisionKey[] = ["constraints", "definitionOfDone"];
 const MONEY: DecisionKey[] = ["constraints"];
+// Hedges ("maybe 25,000") mean the client hasn't decided, whatever the topic.
+const HEDGE: DecisionKey[] = ["deliverables", "pages", "features", "contentNeeded", "contentOwner", "deadline", "definitionOfDone", "constraints", "responsibilities"];
 const KIND_OF = new Map<DecisionKey[], VagueKind>();
-KIND_OF.set(TIME, "time").set(STYLE, "style").set(AMOUNT, "amount").set(QUALITY, "quality").set(MONEY, "money");
+KIND_OF.set(TIME, "time").set(STYLE, "style").set(AMOUNT, "amount").set(QUALITY, "quality").set(MONEY, "money").set(HEDGE, "amount");
 
 const t = (term: string, affects: DecisionKey[], reason: string, pattern?: string): VagueTerm => ({
   term,
@@ -80,6 +82,10 @@ export const VAGUE_TERMS: VagueTerm[] = [
   t("seamless", QUALITY, "Not measurable."),
   t("scalable", QUALITY, "Scalable to how many users?"),
   t("robust", QUALITY, "Not measurable without criteria."),
+  // Hedges
+  t("maybe", HEDGE, "A hedge: the client hasn't decided yet."),
+  t("probably", HEDGE, "A hedge: the client hasn't decided yet."),
+  t("or so", HEDGE, "An approximate amount with no upper limit."),
   // Money
   t("cheap", MONEY, "No amount given."),
   t("affordable", MONEY, "No amount given."),

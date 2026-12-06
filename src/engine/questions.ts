@@ -30,7 +30,9 @@ export function questionFor(d: DecisionItem): string | null {
     return `Earlier you mentioned "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which should we go with for ${info.label.toLowerCase()}?`;
   }
   if (d.status === "unclear" && d.quote) {
-    const kind = d.vagueTerms.length ? vagueKindOf(d.vagueTerms[0]) : null;
+    // A constraint that talks about money always gets the budget question.
+    const mentionsMoney = /budget|₹|\brs\.?\b|rupee|\binr\b|\$|\d/i.test(d.quote.text);
+    const kind = mentionsMoney ? "money" : d.vagueTerms.length ? vagueKindOf(d.vagueTerms[0]) : null;
     const template = (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) || info.askUnclear;
     return template.replace("{quote}", shorten(d.quote.text));
   }
