@@ -292,3 +292,40 @@ describe("hedges and money questions", () => {
     expect(questionFor(a.decisions.find((d) => d.key === "constraints")!)).toContain("budget range");
   });
 });
+
+describe("question list", () => {
+  const request = "We need a 5-page website by next Friday. Actually keep it to 3 pages. Budget is 20,000 rupees, maybe 25,000.";
+  const ai = blankAi([
+    { key: "deliverables", status: "unclear", quote: "Actually keep it to 3 pages", source: "request", note: "" },
+    { key: "pages", status: "unclear", quote: "Actually keep it to 3 pages", source: "request", note: "" },
+    { key: "deadline", status: "unclear", quote: "by next Friday", source: "request", note: "" },
+    { key: "constraints", status: "unclear", quote: "maybe 25,000", source: "request", note: "" },
+  ]);
+  const qs = createWorkspace(assembleAnalysis(request, ai)).questions;
+
+  it("never asks two questions about the same quote", () => {
+    const quoting3 = qs.filter((q) => q.text.includes("keep it to 3 pages"));
+    expect(quoting3).toHaveLength(1);
+  });
+
+  it("keeps questions about things the client mentioned when trimming to 7", () => {
+    expect(qs).toHaveLength(7);
+    expect(qs.some((q) => q.decision === "constraints" && q.text.includes("budget range"))).toBe(true);
+  });
+
+  it("keeps the priority order", () => {
+    expect(qs[0].decision).toBe("deadline");
+  });
+});
+
+describe("relative dates", () => {
+  it("never confirms 'next Friday' as a deadline", () => {
+    const request = "We need a website by next Friday.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deadline", status: "confirmed", quote: "by next Friday", source: "request", note: "" }]),
+    );
+    expect(a.decisions.find((d) => d.key === "deadline")!.status).toBe("unclear");
+    expect(findVagueTerms(request, "request").map((f) => f.term)).toEqual(["next Friday"]);
+  });
+});

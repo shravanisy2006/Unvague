@@ -45,6 +45,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
   t("sometime", TIME, "An open-ended time, not a deadline."),
   t("whenever", TIME, "No deadline at all."),
   t("next week", TIME, "Which day next week?"),
+  t("next Friday", TIME, "People disagree on which day \"next Friday\" means (this coming one or the one after). Confirm the calendar date.", "next\\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)"),
   t("next month", TIME, "Which date next month?"),
   t("end of the month", TIME, "Which month, and is it a hard deadline?"),
   t("fast", TIME, "\"Fast\" could mean delivery speed or app speed; neither is measurable."),

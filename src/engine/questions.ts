@@ -39,15 +39,35 @@ export function questionFor(d: DecisionItem): string | null {
   return info.askMissing;
 }
 
+/**
+ * Ranked questions, at most 7.
+ * - Two decisions resting on the same quote get only one question (no repeats).
+ * - When trimming to 7, questions about things the client never mentioned are
+ *   dropped first; questions about things they said vaguely are kept.
+ */
 export function buildQuestions(decisions: DecisionItem[]): ClientQuestion[] {
   const byKey = new Map(decisions.map((d) => [d.key, d]));
-  const out: ClientQuestion[] = [];
+  const usedQuotes = new Set<string>();
+  const all: { q: ClientQuestion; mentioned: boolean }[] = [];
   for (const info of [...DECISIONS].sort((a, b) => a.questionOrder - b.questionOrder)) {
     const d = byKey.get(info.key);
     if (!d) continue;
     const text = questionFor(d);
-    if (text) out.push({ id: questionId(info.key), decision: info.key, text });
-    if (out.length === MAX_QUESTIONS) break;
+    if (!text) continue;
+    const quoteKey = d.quote ? `${d.quote.source}:${d.quote.start}:${d.quote.end}` : null;
+    if (quoteKey && usedQuotes.has(quoteKey)) continue;
+    if (quoteKey) usedQuotes.add(quoteKey);
+    all.push({ q: { id: questionId(info.key), decision: info.key, text }, mentioned: d.quote !== null });
   }
-  return out;
+  while (all.length > MAX_QUESTIONS) {
+    let drop = -1;
+    for (let i = all.length - 1; i >= 0; i--) {
+      if (!all[i].mentioned) {
+        drop = i;
+        break;
+      }
+    }
+    all.splice(drop === -1 ? all.length - 1 : drop, 1);
+  }
+  return all.map((x) => x.q);
 }

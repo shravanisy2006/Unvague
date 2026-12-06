@@ -7,3 +7,4 @@ export { TO_BE_CONFIRMED } from "./buildBrief";
 export { computeReadiness } from "@/lib/score";
 export { DECISIONS, DECISION_BY_KEY, PHASE_LABEL } from "@/lib/decisions";
 export { VAGUE_TERMS } from "./vagueTerms";
+export { maskContactDetails, EMAIL_PLACEHOLDER, PHONE_PLACEHOLDER, type MaskResult } from "./mask";
