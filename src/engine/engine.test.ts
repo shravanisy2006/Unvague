@@ -4,6 +4,7 @@ import { locateQuote, verifyQuote } from "./verifyQuotes";
 import { findVagueTerms, vagueTermsFor } from "./vagueTerms";
 import { applyGuardrails } from "./guardrails";
 import { assembleAnalysis } from "./analysis";
+import { questionFor } from "./questions";
 import { resolveReply } from "./replyResolver";
 import {
   acceptAllReplyUpdates,
@@ -247,5 +248,25 @@ describe("decisions that don't apply (e.g. a logo has no pages)", () => {
 
   it("the user cannot switch off decisions that always apply", () => {
     expect(setApplies(ws, "deadline", false)).toBe(ws);
+  });
+});
+
+describe("constraint questions fit the kind of vague word", () => {
+  const ask = (request: string, quote: string) => {
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "constraints", status: "unclear", quote, source: "request", note: "" }]),
+    );
+    return questionFor(a.decisions.find((d) => d.key === "constraints")!)!;
+  };
+
+  it("asks for a budget range when the budget is vague", () => {
+    expect(ask("Blog posts needed. Budget flexible.", "Budget flexible")).toContain("budget range");
+  });
+  it("asks for an example when the style is vague", () => {
+    expect(ask("Make it eye-catching.", "Make it eye-catching")).toContain("example you like");
+  });
+  it("asks what should be easy when quality is vague", () => {
+    expect(ask("It must be user-friendly.", "user-friendly")).toContain("able to do easily");
   });
 });

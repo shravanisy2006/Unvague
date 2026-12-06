@@ -4,6 +4,13 @@
 
 import { DECISION_BY_KEY, DECISIONS } from "@/lib/decisions";
 import type { ClientQuestion, DecisionItem, DecisionKey } from "@/lib/types";
+import { vagueKindOf, type VagueKind } from "./vagueTerms";
+
+// For Constraints, the right question depends on what kind of word is vague.
+const CONSTRAINT_QUESTION: Partial<Record<VagueKind, string>> = {
+  money: 'You mentioned "{quote}". Could you share a budget range you\'re comfortable with?',
+  quality: 'You mentioned "{quote}". What should people be able to do easily, so we can agree when it\'s met?',
+};
 
 export const MAX_QUESTIONS = 7;
 
@@ -23,7 +30,9 @@ export function questionFor(d: DecisionItem): string | null {
     return `Earlier you mentioned "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which should we go with for ${info.label.toLowerCase()}?`;
   }
   if (d.status === "unclear" && d.quote) {
-    return info.askUnclear.replace("{quote}", shorten(d.quote.text));
+    const kind = d.vagueTerms.length ? vagueKindOf(d.vagueTerms[0]) : null;
+    const template = (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) || info.askUnclear;
+    return template.replace("{quote}", shorten(d.quote.text));
   }
   return info.askMissing;
 }

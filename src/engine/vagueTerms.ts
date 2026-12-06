@@ -6,8 +6,11 @@
 
 import type { DecisionKey, TextSource, VagueFlag } from "@/lib/types";
 
+export type VagueKind = "time" | "style" | "amount" | "quality" | "money";
+
 export interface VagueTerm {
   term: string; // shown to the user
+  kind: VagueKind; // picks the right follow-up question
   pattern: string; // regex source, matched case-insensitively on word boundaries
   affects: DecisionKey[];
   reason: string; // why it creates scope risk (Vague-Word Inspector)
@@ -18,9 +21,12 @@ const STYLE: DecisionKey[] = ["constraints"];
 const AMOUNT: DecisionKey[] = ["pages", "features", "contentNeeded", "deliverables"];
 const QUALITY: DecisionKey[] = ["constraints", "definitionOfDone"];
 const MONEY: DecisionKey[] = ["constraints"];
+const KIND_OF = new Map<DecisionKey[], VagueKind>();
+KIND_OF.set(TIME, "time").set(STYLE, "style").set(AMOUNT, "amount").set(QUALITY, "quality").set(MONEY, "money");
 
 const t = (term: string, affects: DecisionKey[], reason: string, pattern?: string): VagueTerm => ({
   term,
+  kind: KIND_OF.get(affects) ?? "style",
   pattern: pattern ?? term.replace(/[-\s]+/g, "[-\\s]+"),
   affects,
   reason,
@@ -122,6 +128,11 @@ export function vagueTermsFor(quoteText: string, key: DecisionKey): string[] {
   return matchVagueTerms(quoteText)
     .filter((m) => m.term.affects.includes(key))
     .map((m) => quoteText.slice(m.start, m.end));
+}
+
+/** The kind of vague word (time, style, amount, quality, money), or null. */
+export function vagueKindOf(termText: string): VagueKind | null {
+  return matchVagueTerms(termText)[0]?.term.kind ?? null;
 }
 
 /** The decision a vague term mainly affects (used to link it to a question). */

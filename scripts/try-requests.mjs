@@ -18,14 +18,27 @@ const REQUESTS = [
 
 const short = (t, n = 60) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
-for (const [name, request] of REQUESTS) {
-  const res = await fetch(URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: "request", request }),
-  });
-  const data = await res.json();
-  console.log(`\n=== ${name} ===`);
+// Run only some requests: node scripts/try-requests.mjs 5 8   (requests 5 to 8)
+const from = Number(process.argv[2] ?? 1);
+const to = Number(process.argv[3] ?? REQUESTS.length);
+const PAUSE_MS = 6000; // stays under the free Gemini tier's per-minute limit
+
+for (const [i, [name, request]] of REQUESTS.entries()) {
+  if (i + 1 < from || i + 1 > to) continue;
+  if (i + 1 > from) await new Promise((r) => setTimeout(r, PAUSE_MS));
+  console.log(`\n=== ${i + 1}. ${name} ===`);
+  let data;
+  try {
+    const res = await fetch(URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "request", request }),
+    });
+    data = await res.json();
+  } catch (err) {
+    console.log(`ERROR: could not reach the app (${err.message}). Is "npm run dev" running?`);
+    continue;
+  }
   console.log(`Request: ${short(request, 100)}`);
   if (!data.ok) {
     console.log(`ERROR: ${data.error}`);
