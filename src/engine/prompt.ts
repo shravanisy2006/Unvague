@@ -31,9 +31,13 @@ ${DECISION_GUIDE}
 
 Status rules:
 - "confirmed": the client states it explicitly and specifically.
-- "unclear": the client mentions it, but vaguely or ambiguously (for example "a few pages", "ASAP", "modern", "simple").
+- "unclear": the client mentions it, but vaguely or ambiguously (for example "a few pages", "ASAP").
 - "missing": the client does not mention it.
 - Never mark something "confirmed" because it is typical or likely for this kind of project.
+- Judge each decision ONLY on its own topic. A style word ("simple", "modern", "clean") makes "constraints" unclear; it does not make "deliverables" unclear. "A simple logo for my gym" has a confirmed deliverable (a logo for a gym) and an unclear style constraint ("simple").
+- A stated number counts as stated, even with "around" or "about" (for example "Budget around 5000 rupees" is a confirmed budget constraint). If the same decision also has a vague part, choose "unclear" and quote the vague part.
+
+"applies": true for every decision, EXCEPT "pages" or "features" when they clearly do not fit this kind of job and the client did not mention them (for example a logo or a poster has no pages; a logo has no features). Then use status "missing" with "applies": false. When unsure, use true.
 
 ${QUOTE_RULES}
 - "source" is "request".
@@ -47,6 +51,8 @@ ${SAFETY}
 
 You are given the original request, the current review of it, and the reply. Return exactly one item for each of these 9 decisions (use these exact keys):
 ${DECISION_GUIDE}
+
+Always set "applies": true.
 
 Status rules (about the REPLY only):
 - "confirmed": the reply clearly and specifically answers it.
@@ -96,8 +102,9 @@ export const AI_JSON_SCHEMA = {
           quote: { type: ["string", "null"], description: "Exact words copied from the text, or null" },
           source: { type: ["string", "null"], description: '"request", "reply", or null when missing' },
           note: { type: "string" },
+          applies: { type: "boolean", description: "false only for pages/features that do not fit this kind of job" },
         },
-        required: ["key", "status", "quote", "source", "note"],
+        required: ["key", "status", "quote", "source", "note", "applies"],
       },
     },
     extraVagueTerms: { type: "array", items: { type: "string" } },

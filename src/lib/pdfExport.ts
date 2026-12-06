@@ -45,13 +45,14 @@ const BASIS: Record<ConfirmedBy, string> = {
 
 /** The same summary as Markdown, for "Copy as Markdown". */
 export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
-  const open = ws.decisions.filter((d) => d.status !== "confirmed");
+  const open = ws.decisions.filter((d) => d.status !== "confirmed" && d.applies);
+  const notApplicable = ws.decisions.filter((d) => !d.applies).map((d) => DECISION_BY_KEY[d.key].label);
   const lines: string[] = [];
   lines.push("# Kickoff & Handoff Summary", "");
   lines.push(
     open.length
       ? `**DRAFT — ${open.length} open decision${open.length === 1 ? "" : "s"}**`
-      : "**Ready for kickoff — all 9 decisions confirmed**",
+      : `**Ready for kickoff — all ${ws.readiness.total} decisions confirmed**`,
   );
   lines.push(
     `Brief Readiness: ${ws.readiness.confirmed} / ${ws.readiness.total} decisions confirmed · ${ws.readiness.weighted} / 100`,
@@ -74,6 +75,7 @@ export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
   const confirmed = ws.brief.filter((f) => f.value !== null);
   if (!confirmed.length) lines.push("Nothing is confirmed yet.");
   for (const f of confirmed) lines.push(`- **${f.label}:** ${f.value} _(${f.basis ? BASIS[f.basis] : ""})_`);
+  if (notApplicable.length) lines.push("", `_Not applicable to this job: ${notApplicable.join(", ")}_`);
   lines.push("");
 
   if (ws.analysis.scopeChanges.length) {

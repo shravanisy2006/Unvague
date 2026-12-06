@@ -18,7 +18,7 @@ function shorten(text: string, max = 60): string {
 
 export function questionFor(d: DecisionItem): string | null {
   const info = DECISION_BY_KEY[d.key];
-  if (d.status === "confirmed") return null;
+  if (d.status === "confirmed" || !d.applies) return null;
   if (d.status === "conflict" && d.quote && d.conflictQuote) {
     return `Earlier you mentioned "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which should we go with for ${info.label.toLowerCase()}?`;
   }

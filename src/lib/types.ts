@@ -58,6 +58,9 @@ export const DecisionItemSchema = z.object({
   note: z.string(), // short explanation shown to the user
   userValue: z.string().nullable(), // what the user typed ("Confirmed by you")
   vagueTerms: z.array(z.string()), // vague words found in this item's quote
+  // false only for Pages or Features when they clearly don't fit the job
+  // (e.g. a logo has no pages). Not counted in the score; no question asked.
+  applies: z.boolean(),
 });
 export type DecisionItem = z.infer<typeof DecisionItemSchema>;
 
@@ -115,6 +118,8 @@ export const AiDecisionSchema = z.object({
   quote: z.string().nullable(), // exact words copied from the text, or null
   source: TextSourceSchema.nullable(),
   note: z.string(),
+  // The AI may say Pages/Features don't apply. Code only accepts this for those two.
+  applies: z.boolean().optional(),
 });
 
 export const AiOutputSchema = z.object({
@@ -162,6 +167,7 @@ export type Phase = "before" | "during" | "handoff";
 export interface BriefField {
   key: DecisionKey;
   label: string;
+  applies: boolean; // false = show "Not applicable" (with an option to include it)
   value: string | null;
   basis: ConfirmedBy | null; // request | reply | user — drives the badge
   edited: boolean; // true once the user typed their own text
@@ -190,9 +196,9 @@ export interface ReplyUpdate {
 }
 
 export interface Readiness {
-  confirmed: number; // how many of the 9 decisions are confirmed
-  total: number; // always 9
-  weighted: number; // 0–100 using the published weights
+  confirmed: number; // how many of the decisions that apply are confirmed
+  total: number; // how many decisions apply (9, or fewer if Pages/Features don't apply)
+  weighted: number; // 0–100: confirmed weights ÷ weights of decisions that apply
 }
 
 // Everything the screen holds. Lives in browser memory only.
@@ -202,6 +208,7 @@ export interface Readiness {
 export interface Workspace {
   analysis: Analysis; // what the client's own words say (request + accepted reply)
   userAnswers: Partial<Record<DecisionKey, string>>; // "Confirmed by you"
+  appliesOverrides: Partial<Record<DecisionKey, boolean>>; // user's "include it / not needed"
   questionEdits: Record<string, string>; // question id -> user's wording
   decisions: DecisionItem[]; // analysis + user answers (what the screen shows)
   brief: BriefField[];

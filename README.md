@@ -31,7 +31,7 @@ Only one step uses AI. Everything that decides what counts as a fact is plain, t
 | --- | --- | --- |
 | `src/lib/types.ts` | Shared contract (Zod schemas + TypeScript types) | Both |
 | `src/lib/decisions.ts` | The 9 decisions: weights, question order, phase, wording | Shravani |
-| `src/lib/score.ts` | Brief Readiness (X / 9 and /100) | Shravani |
+| `src/lib/score.ts` | Brief Readiness (confirmed / decisions that apply, and /100) | Shravani |
 | `src/engine/verifyQuotes.ts` | Finds quotes in the original text | Shravani |
 | `src/engine/vagueTerms.ts` | Vague-word list and matching | Shravani |
 | `src/engine/guardrails.ts` | Turns AI suggestions into trusted decision items | Shravani |

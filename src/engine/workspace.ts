@@ -11,19 +11,24 @@ import type {
   Workspace,
 } from "@/lib/types";
 import { computeReadiness } from "@/lib/score";
+import { DECISION_BY_KEY } from "@/lib/decisions";
 import { buildBrief, buildChecklist } from "./buildBrief";
 import { buildQuestions } from "./questions";
 import { linkFlagsToQuestions } from "./analysis";
 import { findVagueTerms } from "./vagueTerms";
 
-/** Decisions as shown on screen: client's words + pending conflicts + user answers. */
+/** Decisions as shown on screen: client's words + "applies" choices + pending conflicts + user answers. */
 function effectiveDecisions(
   analysis: Analysis,
   userAnswers: Workspace["userAnswers"],
+  appliesOverrides: Workspace["appliesOverrides"],
   pendingReply: ReplyUpdate[],
 ): DecisionItem[] {
-  return analysis.decisions.map((d) => {
-    const answer = userAnswers[d.key];
+  return analysis.decisions.map((original) => {
+    const answer = userAnswers[original.key];
+    // Answering something always means it applies.
+    const applies = answer !== undefined ? true : (appliesOverrides[original.key] ?? original.applies);
+    const d = { ...original, applies };
     const conflict = pendingReply.find((u) => u.kind === "conflict" && u.key === d.key && u.accepted === null);
     if (conflict) {
       return {
@@ -44,7 +49,7 @@ function effectiveDecisions(
 }
 
 function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "readiness"> & Partial<Workspace>): Workspace {
-  const decisions = effectiveDecisions(ws.analysis, ws.userAnswers, ws.pendingReply);
+  const decisions = effectiveDecisions(ws.analysis, ws.userAnswers, ws.appliesOverrides, ws.pendingReply);
   const questions = buildQuestions(decisions).map((q) => ({
     ...q,
     text: ws.questionEdits[q.id] ?? q.text,
@@ -57,6 +62,7 @@ function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "read
   return {
     analysis,
     userAnswers: ws.userAnswers,
+    appliesOverrides: ws.appliesOverrides,
     questionEdits: ws.questionEdits,
     decisions,
     brief: buildBrief(decisions),
@@ -69,7 +75,16 @@ function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "read
 
 /** Start a workspace from a fresh analysis (step 1). */
 export function createWorkspace(analysis: Analysis): Workspace {
-  return rebuild({ analysis, userAnswers: {}, questionEdits: {}, checklist: [], pendingReply: [] });
+  return rebuild({ analysis, userAnswers: {}, appliesOverrides: {}, questionEdits: {}, checklist: [], pendingReply: [] });
+}
+
+/**
+ * "Not applicable" / "Actually, include it" for Pages and Features.
+ * Other decisions always apply, so this does nothing for them.
+ */
+export function setApplies(ws: Workspace, key: DecisionKey, applies: boolean): Workspace {
+  if (!DECISION_BY_KEY[key].canBeNotApplicable) return ws;
+  return rebuild({ ...ws, appliesOverrides: { ...ws.appliesOverrides, [key]: applies } });
 }
 
 /**
@@ -119,10 +134,12 @@ export function decideReplyUpdate(ws: Workspace, id: string, accepted: boolean):
 /** Apply every accepted update, drop rejected ones, keep undecided ones pending. */
 export function applyDecidedReplyUpdates(ws: Workspace): Workspace {
   const userAnswers = { ...ws.userAnswers };
+  const appliesOverrides = { ...ws.appliesOverrides };
   const scopeChanges = [...ws.analysis.scopeChanges];
   const decisions = ws.analysis.decisions.map((d) => {
     const u = ws.pendingReply.find((x) => x.key === d.key && x.accepted === true);
     if (!u) return d;
+    delete appliesOverrides[d.key]; // the client talked about it, so it applies
     if (u.kind === "answered" || u.kind === "conflict") {
       delete userAnswers[d.key]; // the client's own words now settle it
       return {
@@ -134,10 +151,11 @@ export function applyDecidedReplyUpdates(ws: Workspace): Workspace {
         note: u.note,
         userValue: null,
         vagueTerms: [],
+        applies: true, // the client answered it, so it applies
       };
     }
     if (u.kind === "stillVague" && d.status !== "confirmed") {
-      return { ...d, status: "unclear" as const, confirmedBy: null, quote: u.quote, note: u.note };
+      return { ...d, status: "unclear" as const, confirmedBy: null, quote: u.quote, note: u.note, applies: true };
     }
     return d;
   });
@@ -147,6 +165,7 @@ export function applyDecidedReplyUpdates(ws: Workspace): Workspace {
   return rebuild({
     ...ws,
     userAnswers,
+    appliesOverrides,
     analysis: { ...ws.analysis, decisions, scopeChanges },
     pendingReply: ws.pendingReply.filter((u) => u.accepted === null),
   });

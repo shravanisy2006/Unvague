@@ -12,6 +12,7 @@ import {
   createWorkspace,
   decideReplyUpdate,
   editQuestion,
+  setApplies,
   setChecklistDone,
   setPendingReply,
 } from "./workspace";
@@ -206,5 +207,45 @@ describe("client reply: conflicts and new scope", () => {
     const scope = updates.filter((u) => u.kind === "newScope");
     expect(scope).toHaveLength(1);
     expect(scope[0].quote.text).toBe("Also add a blog");
+  });
+});
+
+describe("decisions that don't apply (e.g. a logo has no pages)", () => {
+  const gym = "Need a simple logo for my gym, quickly. Budget around 5000 rupees.";
+  const ai = blankAi([
+    { key: "deliverables", status: "confirmed", quote: "logo for my gym", source: "request", note: "", applies: true },
+    { key: "pages", status: "missing", quote: null, source: null, note: "A logo has no pages.", applies: false },
+    { key: "features", status: "missing", quote: null, source: null, note: "", applies: false },
+    { key: "deadline", status: "unclear", quote: "quickly", source: "request", note: "", applies: false }, // AI misuse
+    { key: "constraints", status: "unclear", quote: "simple logo", source: "request", note: "", applies: true },
+  ]);
+  const ws = createWorkspace(assembleAnalysis(gym, ai));
+
+  it("only Pages and Features can be not applicable, and only when the client never mentioned them", () => {
+    const applies = Object.fromEntries(ws.decisions.map((d) => [d.key, d.applies]));
+    expect(applies.pages).toBe(false);
+    expect(applies.features).toBe(false);
+    expect(applies.deadline).toBe(true); // the AI can't switch off the deadline
+  });
+
+  it("leaves them out of the score, questions and checklist", () => {
+    expect(ws.readiness).toEqual({ confirmed: 1, total: 7, weighted: 20 }); // 15 / 76
+    expect(ws.questions.map((q) => q.decision)).not.toContain("pages");
+    expect(ws.questions.map((q) => q.decision)).toContain("constraints");
+    expect(ws.questions.map((q) => q.decision)).toContain("responsibilities");
+    expect(ws.checklist.some((c) => c.decision === "pages")).toBe(false);
+    expect(ws.brief.find((f) => f.key === "pages")).toMatchObject({ applies: false, value: null });
+  });
+
+  it("'Actually, include it' brings a decision back, and answering it does too", () => {
+    const included = setApplies(ws, "pages", true);
+    expect(included.readiness.total).toBe(8);
+    expect(included.questions.some((q) => q.decision === "pages")).toBe(true);
+    const answered = applyUserAnswer(ws, "features", "Logo files in PNG and SVG");
+    expect(answered.readiness).toMatchObject({ confirmed: 2, total: 8 });
+  });
+
+  it("the user cannot switch off decisions that always apply", () => {
+    expect(setApplies(ws, "deadline", false)).toBe(ws);
   });
 });

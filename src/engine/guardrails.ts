@@ -4,9 +4,11 @@
 //   2. confirmed/unclear items must carry a quote that really exists in the text
 //   3. a quote from a source the AI was not allowed to use is rejected
 //   4. "Confirmed" items that rest on a vague word become "Unclear"
+//   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
 // Code can only LOWER confidence here, never raise it.
 
 import { DECISION_KEYS, type AiOutput, type DecisionItem, type TextSource } from "@/lib/types";
+import { DECISION_BY_KEY } from "@/lib/decisions";
 import { verifyQuote } from "./verifyQuotes";
 import { vagueTermsFor } from "./vagueTerms";
 
@@ -34,9 +36,15 @@ export function applyGuardrails(
       note: "Not mentioned.",
       userValue: null,
       vagueTerms: [],
+      applies: true,
     };
     if (!suggestion || suggestion.status === "missing") {
-      return { ...base, note: suggestion?.note?.trim() || base.note };
+      const notApplicable = suggestion?.applies === false && DECISION_BY_KEY[key].canBeNotApplicable;
+      return {
+        ...base,
+        applies: !notApplicable,
+        note: suggestion?.note?.trim() || (notApplicable ? "Does not seem to apply to this job." : base.note),
+      };
     }
 
     // Confirmed or unclear: needs a real quote from an allowed source.

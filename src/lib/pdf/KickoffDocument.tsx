@@ -60,7 +60,8 @@ export interface KickoffProps {
 }
 
 export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
-  const open = ws.decisions.filter((d) => d.status !== "confirmed");
+  const open = ws.decisions.filter((d) => d.status !== "confirmed" && d.applies);
+  const notApplicable = ws.decisions.filter((d) => !d.applies).map((d) => DECISION_BY_KEY[d.key].label);
   const confirmed = ws.brief.filter((f) => f.value !== null);
   const isDraft = open.length > 0;
   const date = generatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -76,7 +77,7 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
           <Text style={[s.bannerText, { color: isDraft ? "#a3261a" : "#176b36" }]}>
             {isDraft
               ? `DRAFT — ${open.length} open decision${open.length === 1 ? "" : "s"}`
-              : "Ready for kickoff — all 9 decisions confirmed"}
+              : `Ready for kickoff — all ${ws.readiness.total} decisions confirmed`}
           </Text>
           <Text style={{ marginTop: 2 }}>
             Brief Readiness: {ws.readiness.confirmed} / {ws.readiness.total} decisions confirmed ·{" "}
@@ -119,6 +120,10 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
               <Text style={s.cellBasis}>{f.basis ? BASIS_LABEL[f.basis] : ""}</Text>
             </View>
           ))
+        )}
+
+        {notApplicable.length > 0 && (
+          <Text style={[s.meta, { marginTop: 6 }]}>Not applicable to this job: {notApplicable.join(", ")}</Text>
         )}
 
         {ws.analysis.scopeChanges.length > 0 && (

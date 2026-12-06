@@ -32,16 +32,16 @@ export function buildVagueFlags(
   return linkFlagsToQuestions(flags, decisions).sort((a, b) => a.start - b.start);
 }
 
-/** Points each vague word at the question that resolves it (if that question exists). */
+/** Points each vague word at the question that resolves it (only if that question is in the list). */
 export function linkFlagsToQuestions(flags: VagueFlag[], decisions: DecisionItem[]): VagueFlag[] {
-  const open = new Set(decisions.filter((d) => d.status !== "confirmed").map((d) => d.key));
+  const asked = new Set(buildQuestions(decisions).map((q) => q.decision));
   return flags.map((f) => {
     // Prefer the decision whose quote contains this word.
     const holder = decisions.find(
       (d) => d.quote && d.quote.source === f.source && d.quote.start <= f.start && f.end <= d.quote.end,
     );
     const key = holder?.key ?? primaryDecisionFor(f.term);
-    return { ...f, questionId: key && open.has(key) ? questionId(key) : null };
+    return { ...f, questionId: key && asked.has(key) ? questionId(key) : null };
   });
 }
 

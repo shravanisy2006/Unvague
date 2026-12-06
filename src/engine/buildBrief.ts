@@ -12,15 +12,17 @@ export function buildBrief(decisions: DecisionItem[]): BriefField[] {
   const byKey = new Map(decisions.map((d) => [d.key, d]));
   return DECISIONS.map((info): BriefField => {
     const d = byKey.get(info.key);
+    const applies = d?.applies ?? true;
     if (!d || d.status !== "confirmed") {
-      return { key: info.key, label: info.label, value: null, basis: null, edited: false };
+      return { key: info.key, label: info.label, applies, value: null, basis: null, edited: false };
     }
     if (d.confirmedBy === "user") {
-      return { key: info.key, label: info.label, value: d.userValue, basis: "user", edited: true };
+      return { key: info.key, label: info.label, applies, value: d.userValue, basis: "user", edited: true };
     }
     return {
       key: info.key,
       label: info.label,
+      applies,
       value: d.quote ? `"${d.quote.text}"` : null,
       basis: d.confirmedBy,
       edited: false,
@@ -40,7 +42,9 @@ export function buildChecklist(decisions: DecisionItem[], previous: ChecklistIte
   const byKey = new Map(decisions.map((d) => [d.key, d]));
   const isConfirmed = (k: DecisionItem["key"]) => byKey.get(k)?.status === "confirmed";
 
-  const items: ChecklistItem[] = DECISIONS.map((info) => {
+  // Decisions that don't apply (e.g. Pages for a logo) get no checklist item.
+  const applicable = DECISIONS.filter((info) => byKey.get(info.key)?.applies ?? true);
+  const items: ChecklistItem[] = applicable.map((info) => {
     const id = `c-${info.key}`;
     const d = byKey.get(info.key);
     const value =
