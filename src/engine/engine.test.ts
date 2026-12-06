@@ -329,3 +329,23 @@ describe("relative dates", () => {
     expect(findVagueTerms(request, "request").map((f) => f.term)).toEqual(["next Friday"]);
   });
 });
+
+describe("deadline questions", () => {
+  it("asks whether a stated date is the due date or the event date", () => {
+    const request = "Design a poster for our college fest Udaan on 14 Feb.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deadline", status: "unclear", quote: "on 14 Feb", source: "request", note: "" }]),
+    );
+    expect(questionFor(a.decisions.find((d) => d.key === "deadline")!)).toContain("date of the event");
+  });
+
+  it("still asks for a date when the deadline is vague", () => {
+    const request = "Need it ASAP.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deadline", status: "unclear", quote: "ASAP", source: "request", note: "" }]),
+    );
+    expect(questionFor(a.decisions.find((d) => d.key === "deadline")!)).toContain("specific date");
+  });
+});

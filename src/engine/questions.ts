@@ -6,6 +6,9 @@ import { DECISION_BY_KEY, DECISIONS } from "@/lib/decisions";
 import type { ClientQuestion, DecisionItem, DecisionKey } from "@/lib/types";
 import { vagueKindOf, type VagueKind } from "./vagueTerms";
 
+const DEADLINE_DATE_QUESTION =
+  'You mentioned "{quote}". Is that the date you need the finished work by, or the date of the event itself? When should we deliver?';
+
 // For Constraints, the right question depends on what kind of word is vague.
 const CONSTRAINT_QUESTION: Partial<Record<VagueKind, string>> = {
   money: 'You mentioned "{quote}". Could you share a budget range you\'re comfortable with?',
@@ -33,7 +36,12 @@ export function questionFor(d: DecisionItem): string | null {
     // A constraint that talks about money always gets the budget question.
     const mentionsMoney = /budget|₹|\brs\.?\b|rupee|\binr\b|\$|\d/i.test(d.quote.text);
     const kind = mentionsMoney ? "money" : d.vagueTerms.length ? vagueKindOf(d.vagueTerms[0]) : null;
-    const template = (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) || info.askUnclear;
+    // A real date that is still unclear is usually an event date, not the due date.
+    const datedButUnclear = d.key === "deadline" && d.vagueTerms.length === 0;
+    const template =
+      (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) ||
+      (datedButUnclear && DEADLINE_DATE_QUESTION) ||
+      info.askUnclear;
     return template.replace("{quote}", shorten(d.quote.text));
   }
   return info.askMissing;
