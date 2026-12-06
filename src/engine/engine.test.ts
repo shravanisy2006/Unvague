@@ -349,3 +349,35 @@ describe("deadline questions", () => {
     expect(questionFor(a.decisions.find((d) => d.key === "deadline")!)).toContain("specific date");
   });
 });
+
+describe("mixed constraints rule", () => {
+  const request =
+    "Add a quick booking feature to our salon app. Should be user-friendly and work on both Android and iPhone.";
+  const confirmedPlatform = blankAi([
+    { key: "constraints", status: "confirmed", quote: "work on both Android and iPhone", source: "request", note: "" },
+  ]);
+
+  it("makes Constraints unclear when a vague style/quality/money word sits elsewhere", () => {
+    const c = assembleAnalysis(request, confirmedPlatform).decisions.find((d) => d.key === "constraints")!;
+    expect(c.status).toBe("unclear");
+    expect(c.quote?.text).toBe("user-friendly");
+    expect(c.note).toContain("Android and iPhone");
+    expect(questionFor(c)).toContain("able to do easily");
+  });
+
+  it("leaves Constraints confirmed when nothing vague is left", () => {
+    const clear = "Build it for Android and iPhone. Budget 50,000 rupees.";
+    const ai = blankAi([
+      { key: "constraints", status: "confirmed", quote: "Build it for Android and iPhone", source: "request", note: "" },
+    ]);
+    expect(assembleAnalysis(clear, ai).decisions.find((d) => d.key === "constraints")!.status).toBe("confirmed");
+  });
+
+  it("ignores time words like 'quick' (they belong to the deadline)", () => {
+    const text = "A quick booking feature for Android and iPhone.";
+    const ai = blankAi([
+      { key: "constraints", status: "confirmed", quote: "for Android and iPhone", source: "request", note: "" },
+    ]);
+    expect(assembleAnalysis(text, ai).decisions.find((d) => d.key === "constraints")!.status).toBe("confirmed");
+  });
+});

@@ -137,6 +137,11 @@ export function vagueTermsFor(quoteText: string, key: DecisionKey): string[] {
     .map((m) => quoteText.slice(m.start, m.end));
 }
 
+/** All vague words of the given kinds in the text, with positions. */
+export function matchVagueTermsOfKinds(text: string, kinds: VagueKind[]): VagueMatch[] {
+  return matchVagueTerms(text).filter((m) => kinds.includes(m.term.kind));
+}
+
 /** The kind of vague word (time, style, amount, quality, money), or null. */
 export function vagueKindOf(termText: string): VagueKind | null {
   return matchVagueTerms(termText)[0]?.term.kind ?? null;

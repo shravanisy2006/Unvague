@@ -26,6 +26,8 @@ describe("Gemini client", () => {
     const { generateAiOutput } = await import("./gemini");
     const out = await generateAiOutput("system", "user");
     expect(out.decisions).toHaveLength(9);
+    const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(firstBody.generationConfig.thinkingConfig.thinkingLevel).toBe("low");
     const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(secondBody.generationConfig.responseJsonSchema).toBeDefined();
   });

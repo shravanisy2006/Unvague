@@ -10,7 +10,7 @@
 import { DECISION_KEYS, type AiOutput, type DecisionItem, type TextSource } from "@/lib/types";
 import { DECISION_BY_KEY } from "@/lib/decisions";
 import { verifyQuote } from "./verifyQuotes";
-import { vagueTermsFor } from "./vagueTerms";
+import { matchVagueTermsOfKinds, vagueTermsFor } from "./vagueTerms";
 
 export interface SourceTexts {
   request: string;
@@ -73,6 +73,33 @@ export function applyGuardrails(
       quote,
       note,
       vagueTerms: vague,
+    };
+  });
+}
+
+/**
+ * Mixed constraints rule (pure code).
+ * If Constraints is confirmed from one clear phrase ("work on Android and iPhone")
+ * but the same text also contains a vague style, quality or money word elsewhere
+ * ("user-friendly", "modern", "budget flexible"), Constraints is NOT settled.
+ * It becomes Unclear, quoting the vague word, so the question asks about it.
+ */
+export function applyMixedConstraintsRule(decisions: DecisionItem[], text: string): DecisionItem[] {
+  return decisions.map((d) => {
+    if (d.key !== "constraints" || d.status !== "confirmed" || !d.quote || d.confirmedBy === "user") return d;
+    const outside = matchVagueTermsOfKinds(text, ["style", "quality", "money"]).filter(
+      (m) => m.end <= d.quote!.start || m.start >= d.quote!.end,
+    );
+    if (outside.length === 0) return d;
+    const first = outside[0];
+    const word = text.slice(first.start, first.end);
+    return {
+      ...d,
+      status: "unclear",
+      confirmedBy: null,
+      quote: { text: word, source: d.quote.source, start: first.start, end: first.end },
+      note: `"${d.quote.text}" is stated, but "${word}" is still vague.`,
+      vagueTerms: [word],
     };
   });
 }

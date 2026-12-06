@@ -71,6 +71,14 @@ const summary = summarize(scored.map((r) => r.score));
 const avgSeconds = scored.length ? scored.reduce((t, r) => t + r.ms, 0) / scored.length / 1000 : 0;
 const errors = results.filter((r) => r.error);
 
+if (scored.length === 0) {
+  console.log(`\nNo case could be scored (${errors.length} error(s)). No report was saved, so your last report is kept.`);
+  if (errors.some((e) => /rate limit|busy/i.test(e.error))) {
+    console.log("The AI's request limit was reached. Wait (free keys also have a daily limit) or use a key with billing enabled, then run again.");
+  }
+  process.exit(1);
+}
+
 const mark = (ok) => (ok ? "✅" : "❌");
 const rows = [
   ["Quotes found word-for-word in the request", `${summary.quoteValidity ?? "-"}%`, `${TARGETS.quoteValidity}%`, mark(summary.quoteValidity === TARGETS.quoteValidity)],
@@ -111,6 +119,11 @@ const md = [
   "",
 ].join("\n");
 await mkdir(new URL("../eval/results/", import.meta.url), { recursive: true });
-await writeFile(new URL(`../eval/results/${date}.md`, import.meta.url), md);
-await writeFile(new URL("../eval/results/latest.md", import.meta.url), md);
-console.log(`\nReport saved to eval/results/${date}.md and eval/results/latest.md`);
+await writeFile(new URL(`../eval/results/${date}${only.length ? "-partial" : ""}.md`, import.meta.url), md);
+if (errors.length === 0 || only.length === 0) {
+  await writeFile(new URL("../eval/results/latest.md", import.meta.url), md);
+  console.log(`\nReport saved to eval/results/${date}.md and eval/results/latest.md`);
+} else {
+  console.log(`\nReport saved to eval/results/${date}.md (latest.md kept, because some cases failed)`);
+}
+if (errors.length) console.log(`${errors.length} case(s) could not be scored — re-run them later.`);

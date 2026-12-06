@@ -13,7 +13,7 @@ import { REPLY_SYSTEM, REQUEST_SYSTEM, replyPrompt, requestPrompt } from "@/engi
 import { cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
 import { sameWording } from "@/engine/verifyQuotes";
 
-export const maxDuration = 30; // seconds (Vercel)
+export const maxDuration = 60; // seconds (Vercel Hobby allows up to 60)
 
 // --- Simple per-visitor rate limit (best effort; resets when the server restarts) ---
 const WINDOW_MS = 60_000;

@@ -8,7 +8,7 @@
         "deliverables": ["confirmed"],
         "pages": ["unclear"],
         "features": ["missing"],
-        "contentNeeded": ["missing"],
+        "contentNeeded": ["missing", "unclear", "confirmed"],
         "contentOwner": ["confirmed"],
         "deadline": ["unclear"],
         "definitionOfDone": ["missing"],
@@ -16,6 +16,7 @@
         "responsibilities": ["missing"]
       },
       "vague": ["modern", "simple", "few", "ASAP"],
+      "note": "contentNeeded: the client mentions photos, so 'confirmed (photos)' is a fair reading, though text and menu are still open.",
       "labelledBy": "Shravani"
     },
     {

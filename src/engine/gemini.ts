@@ -15,12 +15,36 @@ export class AiError extends Error {
 }
 
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const TIMEOUT_MS = 25_000;
+const TIMEOUT_MS = 45_000;
+
+// Our task is careful extraction, not deep reasoning, so a low thinking level is
+// much faster. If a model or API version rejects this setting, the next variant
+// (without it) is tried automatically.
+const THINKING = { thinkingConfig: { thinkingLevel: "low" } };
 
 // The Gemini API has changed how JSON output is requested over time.
 // We try the current format first and fall back if the API rejects it.
 type Variant = (system: string, user: string) => Record<string, unknown>;
 const VARIANTS: Variant[] = [
+  (system, user) => ({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts: [{ text: user }] }],
+    generationConfig: {
+      temperature: 0.1,
+      ...THINKING,
+      responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } },
+    },
+  }),
+  (system, user) => ({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts: [{ text: user }] }],
+    generationConfig: {
+      temperature: 0.1,
+      ...THINKING,
+      responseMimeType: "application/json",
+      responseJsonSchema: AI_JSON_SCHEMA,
+    },
+  }),
   (system, user) => ({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: user }] }],

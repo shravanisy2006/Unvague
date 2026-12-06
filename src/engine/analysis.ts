@@ -2,7 +2,7 @@
 // Used by the API route after the Gemini call, and by the sample data.
 
 import type { AiOutput, Analysis, DecisionItem, VagueFlag } from "@/lib/types";
-import { applyGuardrails } from "./guardrails";
+import { applyGuardrails, applyMixedConstraintsRule } from "./guardrails";
 import { buildQuestions, questionId } from "./questions";
 import { findVagueTerms, primaryDecisionFor } from "./vagueTerms";
 import { verifyQuote } from "./verifyQuotes";
@@ -46,7 +46,7 @@ export function linkFlagsToQuestions(flags: VagueFlag[], decisions: DecisionItem
 }
 
 export function assembleAnalysis(request: string, ai: AiOutput): Analysis {
-  const decisions = applyGuardrails(ai, { request, reply: null }, ["request"]);
+  const decisions = applyMixedConstraintsRule(applyGuardrails(ai, { request, reply: null }, ["request"]), request);
   return {
     request,
     reply: null,
