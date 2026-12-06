@@ -23,3 +23,18 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
+
+@keyframes score-pop {
+  0% {
+    opacity: 0.65;
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-score-pop {
+  animation: score-pop 280ms ease-out;
+}

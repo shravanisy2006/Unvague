@@ -1,13 +1,15 @@
 "use client";
 
-// Main front-page shell (B2) wired to useWorkspace (B1) for pasting a request, loading samples, and viewing the review.
+// Main front-page shell (B2) wired to useWorkspace (B1), ReadinessBadge (B3), and RequestPanel (B4).
 
 import { useState } from "react";
 import { DECISION_BY_KEY } from "@/engine";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import type { DecisionItem } from "@/lib/types";
+import type { DecisionItem, DecisionKey, VagueFlag } from "@/lib/types";
+import { ReadinessBadge } from "./ReadinessBadge";
+import { RequestPanel } from "./RequestPanel";
 import { VideoBlock } from "./VideoBlock";
 
 function getDecisionBadge(decision: DecisionItem): { label: string; className: string } {
@@ -55,6 +57,8 @@ function getDecisionBadge(decision: DecisionItem): { label: string; className: s
 
 export function UnvagueWorkspace() {
   const [draftRequest, setDraftRequest] = useState<string>(cafeSample.request);
+  const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
+  const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
 
   const hasUnsavedDraft =
     draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
@@ -75,14 +79,28 @@ export function UnvagueWorkspace() {
     clearError,
   } = useWorkspace({ hasUnsavedDraft });
 
+  const selectedDecision =
+    selectedDecisionKey !== null
+      ? ws.decisions.find((decision) => decision.key === selectedDecisionKey) ?? null
+      : null;
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSelectedDecisionKey(null);
+    setSelectedFlag(null);
     await analyzeRequest(draftRequest);
   }
 
   async function handleSelectSample(sampleId: string, sampleText: string) {
     setDraftRequest(sampleText);
+    setSelectedDecisionKey(null);
+    setSelectedFlag(null);
     await loadSample(sampleId);
+  }
+
+  function handleSimulateReply() {
+    setSelectedFlag(null);
+    simulateReply();
   }
 
   return (
@@ -98,12 +116,7 @@ export function UnvagueWorkspace() {
             </p>
           </div>
 
-          <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm sm:self-auto">
-            <span className="text-slate-600">Brief Readiness</span>
-            <span className="font-semibold tabular-nums text-slate-950">
-              {ws.readiness.confirmed} / {ws.readiness.total} decisions confirmed · {ws.readiness.weighted} / 100
-            </span>
-          </div>
+          <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
         </div>
       </header>
 
@@ -164,7 +177,7 @@ export function UnvagueWorkspace() {
                   <button
                     type="button"
                     disabled={loading}
-                    onClick={simulateReply}
+                    onClick={handleSimulateReply}
                     className="rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
                   >
                     Simulate client reply
@@ -224,25 +237,14 @@ export function UnvagueWorkspace() {
           className="grid gap-6 lg:grid-cols-12"
         >
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Original request
-              </h2>
-              <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                {ws.analysis.request}
-              </p>
-
-              {ws.analysis.reply ? (
-                <div className="mt-5 border-t border-slate-200 pt-4">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Client&apos;s reply
-                  </h3>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                    {ws.analysis.reply}
-                  </p>
-                </div>
-              ) : null}
-            </div>
+            <RequestPanel
+              request={ws.analysis.request}
+              reply={ws.analysis.reply}
+              vagueFlags={ws.analysis.vagueFlags}
+              selectedDecision={selectedDecision}
+              selectedFlag={selectedFlag}
+              onSelectFlag={setSelectedFlag}
+            />
           </div>
 
           <div className="space-y-6 lg:col-span-7">
@@ -260,46 +262,72 @@ export function UnvagueWorkspace() {
                 {ws.decisions.map((decision) => {
                   const badge = getDecisionBadge(decision);
                   const info = DECISION_BY_KEY[decision.key];
+                  const isSelected = selectedDecisionKey === decision.key;
+
                   return (
-                    <li
-                      key={decision.key}
-                      className="rounded-lg border border-slate-200 p-3.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-slate-900">
-                          {info.label}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.className}`}
+                    <li key={decision.key}>
+                      <div
+                        onClick={() =>
+                          setSelectedDecisionKey((prev) =>
+                            prev === decision.key ? null : decision.key,
+                          )
+                        }
+                        className={`cursor-pointer rounded-lg border p-3.5 transition-colors ${
+                          isSelected
+                            ? "border-indigo-400 bg-indigo-50/40 ring-1 ring-indigo-300"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedDecisionKey((prev) =>
+                                prev === decision.key ? null : decision.key,
+                              );
+                            }}
+                            className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                           >
-                            {badge.label}
-                          </span>
-                          {!decision.applies ? (
-                            <button
-                              type="button"
-                              onClick={() => include(decision.key, true)}
-                              className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                            {info.label}
+                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.className}`}
                             >
-                              Include it
-                            </button>
-                          ) : null}
+                              {badge.label}
+                            </span>
+                            {!decision.applies ? (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  include(decision.key, true);
+                                }}
+                                className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                              >
+                                Include it
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
+
+                        {decision.status === "confirmed" && decision.confirmedBy === "user" && decision.userValue ? (
+                          <p className="mt-1.5 text-sm text-slate-800">
+                            {decision.userValue}
+                          </p>
+                        ) : decision.quote ? (
+                          <p className="mt-1.5 text-sm italic text-slate-700">
+                            &ldquo;{decision.quote.text}&rdquo;
+                          </p>
+                        ) : null}
+
+                        {decision.note ? (
+                          <p className="mt-1 text-xs text-slate-600">{decision.note}</p>
+                        ) : null}
                       </div>
-
-                      {decision.status === "confirmed" && decision.confirmedBy === "user" && decision.userValue ? (
-                        <p className="mt-1.5 text-sm text-slate-800">
-                          {decision.userValue}
-                        </p>
-                      ) : decision.quote ? (
-                        <p className="mt-1.5 text-sm italic text-slate-700">
-                          &ldquo;{decision.quote.text}&rdquo;
-                        </p>
-                      ) : null}
-
-                      {decision.note ? (
-                        <p className="mt-1 text-xs text-slate-600">{decision.note}</p>
-                      ) : null}
                     </li>
                   );
                 })}
