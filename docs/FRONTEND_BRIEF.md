@@ -87,7 +87,13 @@ import {
 import { SAMPLES } from "@/data/samples";
 import { sampleReview, sampleReplyUpdates, cafeSample } from "@/data/sampleReview";
 import { exportKickoffPdf, downloadBlob, kickoffFileName, kickoffMarkdown } from "@/lib/pdfExport";
+import { clientMessage, describeStatus } from "@/engine";
 ```
+
+New (added Dec 6):
+- `ws.analysis.guardrailLog` — every AI claim the code blocked or lowered: `{ key, kind, aiClaim, message }` (show `message`).
+- `ws.changeLog` — one entry per applied client reply: `{ round, changes: [{ label, from, to, quote }], stillOpen, scoreBefore, scoreAfter }`.
+- `clientMessage(ws, "chat" | "email")` — the questions as a ready-to-send WhatsApp message or email.
 
 ### The Workspace (all screen state)
 
@@ -194,6 +200,11 @@ Each module lists what "done" means. Tick them off in the PR description.
 - Clicking a card selects it → highlight in B4.
 - Each non-confirmed card has an **"I already know this"** input → `applyUserAnswer`. Confirmed-by-you cards can be edited or cleared.
 
+**B5b. "Checked by code" panel (no-guess proof)** — `GuardrailPanel`
+- A small panel under the review: **"Unvague refused to guess N times"** listing each `ws.analysis.guardrailLog[i].message` (e.g. *"The AI said Pages was confirmed, quoting 'five pages'. Those words are not in the text, so it stays To be confirmed."*).
+- If the log is empty: "Every AI suggestion was backed by the client's own words."
+- Also list decisions kept **To be confirmed** with one line each ("No page count was given — kept To be confirmed"), using `d.note`.
+
 **B6. Vague-Word Inspector** — `VagueWordPopover`
 - Clicking an underlined word shows `flag.term`, `flag.reason`, "AI-suggested" if `flag.aiSuggested`, and a button **"See the question"** that scrolls to/highlights the question with id `flag.questionId` (if not null).
 
@@ -203,13 +214,14 @@ Each module lists what "done" means. Tick them off in the PR description.
 - **Copy brief** button (plain text) — build the text from `ws.brief`.
 
 **B8. Questions panel** — `QuestionsPanel`
-- Numbered `ws.questions` (already ranked). Each editable inline (`editQuestion`), **Copy** per question and **Copy all** (numbered plain text ready for WhatsApp/email). Show "Copied!" feedback.
+- Numbered `ws.questions` (already ranked). Each editable inline (`editQuestion`), **Copy** per question, plus two buttons: **Copy as WhatsApp message** (`clientMessage(ws, "chat")`) and **Copy as email** (`clientMessage(ws, "email")`). Show "Copied!" feedback.
 - If there are no questions: "Nothing to ask — this brief is ready."
 
 **B9. Client reply panel** — `ReplyPanel`
 - Textarea "Paste the client's reply" + **Check reply** button (step 3), plus the **Simulate client reply** button when the café sample is loaded.
 - Lists `ws.pendingReply`: kind badge (Answered / Still vague / Conflict / New scope), quote from the reply, note, **Accept / Reject**. Conflicts show the earlier value vs the reply side by side. **Apply** button → `applyDecidedReplyUpdates`.
 - After applying, accepted scope changes appear in the brief area as "Added in reply — scope change".
+- **Reply change log** from `ws.changeLog`: for each round show "Reply 1: 2 / 9 → 6 / 9", then each change as *label: from → to* with the quote, and "Still To be confirmed: …" from `stillOpen` (labels via `DECISION_BY_KEY`).
 
 **B10. Export buttons** — `ExportButtons`
 - **Download Kickoff PDF** (`exportKickoffPdf` + `downloadBlob`), **Copy as Markdown**. Show a spinner while the PDF builds; show the "Draft — X open decisions" state on the button tooltip if anything is open.

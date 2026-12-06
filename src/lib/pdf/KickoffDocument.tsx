@@ -138,7 +138,25 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
           </View>
         )}
 
-        <Text style={s.h2}>Deliverables checklist</Text>
+        {ws.changeLog.length > 0 && (
+          <View>
+            <Text style={s.h2}>Client replies</Text>
+            {ws.changeLog.map((r) => (
+              <View key={r.round} wrap={false} style={{ marginBottom: 6 }}>
+                <Text style={{ fontWeight: "bold" }}>
+                  Reply {r.round}: {r.scoreBefore.confirmed} / {r.scoreBefore.total} » {r.scoreAfter.confirmed} / {r.scoreAfter.total} decisions confirmed
+                </Text>
+                {r.changes.map((c, i) => (
+                  <Text key={i}>
+                    {c.label}: {c.from} » {c.to} <Text style={s.quote}>(&quot;{c.quote.text}&quot;)</Text>
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+
+        <Text style={s.h2} minPresenceAhead={80}>Deliverables checklist</Text>
         {phases.map((p) => (
           <View key={p} wrap={false}>
             <Text style={s.phase}>{PHASE_LABEL[p]}</Text>
@@ -154,6 +172,12 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
         ))}
 
         <Text style={s.h2}>Audit trail: the client&apos;s own words</Text>
+        {ws.analysis.guardrailLog.length > 0 && (
+          <Text style={[s.meta, { marginBottom: 4 }]}>
+            Checked by code: {ws.analysis.guardrailLog.length} AI suggestion(s) were blocked or lowered because the
+            client&apos;s words did not support them.
+          </Text>
+        )}
         <Text style={{ fontWeight: "bold", marginBottom: 3 }}>Original request</Text>
         <Text style={s.audit}>{ws.analysis.request}</Text>
         {ws.analysis.reply ? (

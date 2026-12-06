@@ -96,6 +96,17 @@ export const ScopeChangeSchema = z.object({
 export type ScopeChange = z.infer<typeof ScopeChangeSchema>;
 
 // ---------------------------------------------------------------------------
+// Guardrail log: every AI claim our code blocked or lowered (the "no-guess" proof)
+// ---------------------------------------------------------------------------
+export const GuardrailEventSchema = z.object({
+  key: DecisionKeySchema.nullable(),
+  kind: z.enum(["quoteNotFound", "wrongSource", "vagueDowngrade", "mixedConstraints", "vagueWordNotFound"]),
+  aiClaim: z.string().nullable(), // what the AI said (its quote or word)
+  message: z.string(), // plain-English explanation for the user
+});
+export type GuardrailEvent = z.infer<typeof GuardrailEventSchema>;
+
+// ---------------------------------------------------------------------------
 // The full review returned by /api/analyze and held in the browser
 // ---------------------------------------------------------------------------
 export const AnalysisSchema = z.object({
@@ -105,6 +116,7 @@ export const AnalysisSchema = z.object({
   vagueFlags: z.array(VagueFlagSchema),
   questions: z.array(ClientQuestionSchema), // already ranked, max 7
   scopeChanges: z.array(ScopeChangeSchema),
+  guardrailLog: z.array(GuardrailEventSchema).default([]),
 });
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
@@ -201,6 +213,23 @@ export interface Readiness {
   weighted: number; // 0–100: confirmed weights ÷ weights of decisions that apply
 }
 
+// One applied client reply: what changed, what is still open, how the score moved.
+export interface ReplyChange {
+  key: DecisionKey | null; // null for a scope change
+  label: string;
+  kind: ReplyUpdateKind;
+  from: string; // e.g. "To be confirmed (Unclear)"
+  to: string; // e.g. "Confirmed from client reply"
+  quote: Quote;
+}
+export interface ReplyRound {
+  round: number; // 1, 2, ...
+  changes: ReplyChange[];
+  stillOpen: DecisionKey[]; // still To be confirmed after this round
+  scoreBefore: Readiness;
+  scoreAfter: Readiness;
+}
+
 // Everything the screen holds. Lives in browser memory only.
 // Build it with createWorkspace() and change it only with the functions in
 // src/engine/workspace.ts, so derived parts (brief, checklist, questions,
@@ -216,6 +245,7 @@ export interface Workspace {
   questions: ClientQuestion[];
   readiness: Readiness;
   pendingReply: ReplyUpdate[];
+  changeLog: ReplyRound[]; // one entry per applied client reply
 }
 
 // API responses from POST /api/analyze

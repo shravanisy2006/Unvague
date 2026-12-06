@@ -5,6 +5,7 @@ import { findVagueTerms, vagueTermsFor } from "./vagueTerms";
 import { applyGuardrails } from "./guardrails";
 import { assembleAnalysis } from "./analysis";
 import { questionFor } from "./questions";
+import { clientMessage } from "./clientMessage";
 import { resolveReply } from "./replyResolver";
 import {
   acceptAllReplyUpdates,
@@ -379,5 +380,54 @@ describe("mixed constraints rule", () => {
       { key: "constraints", status: "confirmed", quote: "for Android and iPhone", source: "request", note: "" },
     ]);
     expect(assembleAnalysis(text, ai).decisions.find((d) => d.key === "constraints")!.status).toBe("confirmed");
+  });
+});
+
+describe("no-guess proof, reply change log, client messages", () => {
+  it("logs every AI claim the code blocked or lowered", () => {
+    const request = "Need a website ASAP. Should be user-friendly and work on Android.";
+    const a = assembleAnalysis(
+      request,
+      {
+        decisions: [
+          { key: "pages", status: "confirmed", quote: "five pages", source: "request", note: "" },
+          { key: "deadline", status: "confirmed", quote: "website ASAP", source: "request", note: "" },
+          { key: "constraints", status: "confirmed", quote: "work on Android", source: "request", note: "" },
+        ],
+        extraVagueTerms: ["stunning"],
+        newScope: [],
+      },
+    );
+    const kinds = a.guardrailLog.map((e) => `${e.key}:${e.kind}`);
+    expect(kinds).toEqual([
+      "pages:quoteNotFound",
+      "deadline:vagueDowngrade",
+      "constraints:mixedConstraints",
+      "null:vagueWordNotFound",
+    ]);
+    expect(a.guardrailLog[0].message).toContain('"five pages"');
+  });
+
+  it("records what each client reply changed and how the score moved", () => {
+    const ws = acceptAllReplyUpdates(setPendingReply(createWorkspace(sampleReview), cafeSample.reply!, sampleReplyUpdates));
+    expect(ws.changeLog).toHaveLength(1);
+    const round = ws.changeLog[0];
+    expect(round.scoreBefore.confirmed).toBe(2);
+    expect(round.scoreAfter.confirmed).toBe(6);
+    const deadline = round.changes.find((c) => c.key === "deadline")!;
+    expect(deadline.from).toBe("To be confirmed (Unclear)");
+    expect(deadline.to).toBe("Confirmed from client reply");
+    expect(deadline.quote.text).toBe("live by 15 January");
+    expect(round.stillOpen).toEqual(expect.arrayContaining(["definitionOfDone", "responsibilities", "constraints"]));
+  });
+
+  it("formats the questions as a WhatsApp message and as an email", () => {
+    const ws = createWorkspace(sampleReview);
+    const chat = clientMessage(ws, "chat");
+    expect(chat.startsWith("Hi! Thanks for the details.")).toBe(true);
+    expect(chat).toContain(`1. ${ws.questions[0].text}`);
+    const email = clientMessage(ws, "email");
+    expect(email.startsWith("Subject: A few questions before we start")).toBe(true);
+    expect(email).toContain("Best regards,");
   });
 });

@@ -1,7 +1,7 @@
 // Assembles a full Analysis from the AI's suggestions — pure code.
 // Used by the API route after the Gemini call, and by the sample data.
 
-import type { AiOutput, Analysis, DecisionItem, VagueFlag } from "@/lib/types";
+import type { AiOutput, Analysis, DecisionItem, GuardrailEvent, VagueFlag } from "@/lib/types";
 import { applyGuardrails, applyMixedConstraintsRule } from "./guardrails";
 import { buildQuestions, questionId } from "./questions";
 import { findVagueTerms, primaryDecisionFor } from "./vagueTerms";
@@ -13,11 +13,20 @@ export function buildVagueFlags(
   source: "request" | "reply",
   aiExtras: string[],
   decisions: DecisionItem[],
+  events: GuardrailEvent[] = [],
 ): VagueFlag[] {
   const flags = findVagueTerms(text, source);
   for (const extra of aiExtras) {
     const q = verifyQuote(text, extra, source);
-    if (!q) continue; // the AI named a word that is not in the text
+    if (!q) {
+      events.push({
+        key: null,
+        kind: "vagueWordNotFound",
+        aiClaim: extra,
+        message: `The AI suggested "${extra}" as a vague word, but it is not in the text. Ignored.`,
+      });
+      continue;
+    }
     if (flags.some((f) => f.start < q.end && q.start < f.end)) continue; // already flagged
     flags.push({
       term: q.text,
@@ -46,13 +55,19 @@ export function linkFlagsToQuestions(flags: VagueFlag[], decisions: DecisionItem
 }
 
 export function assembleAnalysis(request: string, ai: AiOutput): Analysis {
-  const decisions = applyMixedConstraintsRule(applyGuardrails(ai, { request, reply: null }, ["request"]), request);
+  const guardrailLog: GuardrailEvent[] = [];
+  const decisions = applyMixedConstraintsRule(
+    applyGuardrails(ai, { request, reply: null }, ["request"], guardrailLog),
+    request,
+    guardrailLog,
+  );
   return {
     request,
     reply: null,
     decisions,
-    vagueFlags: buildVagueFlags(request, "request", ai.extraVagueTerms, decisions),
+    vagueFlags: buildVagueFlags(request, "request", ai.extraVagueTerms, decisions, guardrailLog),
     questions: buildQuestions(decisions),
     scopeChanges: [],
+    guardrailLog,
   };
 }

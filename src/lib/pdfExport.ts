@@ -84,11 +84,24 @@ export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
     lines.push("");
   }
 
+  if (ws.changeLog.length) {
+    lines.push("## Client replies", "");
+    for (const r of ws.changeLog) {
+      lines.push(`**Reply ${r.round}:** score ${r.scoreBefore.confirmed} / ${r.scoreBefore.total} → ${r.scoreAfter.confirmed} / ${r.scoreAfter.total}`);
+      for (const c of r.changes) lines.push(`- ${c.label}: ${c.from} → ${c.to} ("${c.quote.text}")`);
+      lines.push("");
+    }
+  }
+
   lines.push("## Deliverables checklist", "");
   for (const p of ["before", "during", "handoff"] as Phase[]) {
     lines.push(`### ${PHASE_LABEL[p]}`);
     for (const c of ws.checklist.filter((x) => x.phase === p)) lines.push(`- [${c.done ? "x" : " "}] ${c.text}`);
     lines.push("");
+  }
+
+  if (ws.analysis.guardrailLog.length) {
+    lines.push(`_Checked by code: ${ws.analysis.guardrailLog.length} AI suggestion(s) were blocked or lowered because the client's words did not support them._`, "");
   }
 
   lines.push("## Audit trail: the client's own words", "", "**Original request**", "");

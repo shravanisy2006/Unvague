@@ -7,7 +7,7 @@
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
 // Code can only LOWER confidence here, never raise it.
 
-import { DECISION_KEYS, type AiOutput, type DecisionItem, type TextSource } from "@/lib/types";
+import { DECISION_KEYS, type AiOutput, type DecisionItem, type GuardrailEvent, type TextSource } from "@/lib/types";
 import { DECISION_BY_KEY } from "@/lib/decisions";
 import { verifyQuote } from "./verifyQuotes";
 import { matchVagueTermsOfKinds, vagueTermsFor } from "./vagueTerms";
@@ -20,10 +20,17 @@ export interface SourceTexts {
 const QUOTE_NOT_FOUND =
   "The AI's supporting words could not be found in the text, so this is treated as not stated.";
 
+const STATUS_WORD = { confirmed: "confirmed", unclear: "unclear" } as const;
+
+/**
+ * @param events optional list that receives one entry for every AI claim the code
+ *               blocked or lowered (shown to the user as the "no-guess" proof).
+ */
 export function applyGuardrails(
   ai: AiOutput,
   texts: SourceTexts,
   allowed: TextSource[],
+  events: GuardrailEvent[] = [],
 ): DecisionItem[] {
   return DECISION_KEYS.map((key): DecisionItem => {
     const suggestion = ai.decisions.find((d) => d.key === key);
@@ -48,13 +55,29 @@ export function applyGuardrails(
     }
 
     // Confirmed or unclear: needs a real quote from an allowed source.
+    const label = DECISION_BY_KEY[key].label;
+    const claimed = STATUS_WORD[suggestion.status];
     const source: TextSource = suggestion.source ?? allowed[0];
     const sourceText = source === "request" ? texts.request : texts.reply;
     if (!suggestion.quote || !allowed.includes(source) || !sourceText) {
+      events.push({
+        key,
+        kind: suggestion.quote ? "wrongSource" : "quoteNotFound",
+        aiClaim: suggestion.quote,
+        message: suggestion.quote
+          ? `The AI said ${label} was ${claimed}, quoting the ${source}, which is not the text being checked. Not accepted.`
+          : `The AI said ${label} was ${claimed} without quoting the client. Not accepted, so it stays To be confirmed.`,
+      });
       return { ...base, note: QUOTE_NOT_FOUND };
     }
     const quote = verifyQuote(sourceText, suggestion.quote, source);
     if (!quote) {
+      events.push({
+        key,
+        kind: "quoteNotFound",
+        aiClaim: suggestion.quote,
+        message: `The AI said ${label} was ${claimed}, quoting "${suggestion.quote}". Those words are not in the text, so it stays To be confirmed.`,
+      });
       return { ...base, note: QUOTE_NOT_FOUND };
     }
 
@@ -62,6 +85,12 @@ export function applyGuardrails(
     let status = suggestion.status;
     let note = suggestion.note.trim();
     if (status === "confirmed" && vague.length > 0) {
+      events.push({
+        key,
+        kind: "vagueDowngrade",
+        aiClaim: quote.text,
+        message: `The AI marked ${label} as confirmed from "${quote.text}", but "${vague.join(", ")}" is vague, so it is Unclear.`,
+      });
       status = "unclear";
       note = `${note} Contains vague wording (${vague.join(", ")}), so it still needs confirming.`.trim();
     }
@@ -84,7 +113,11 @@ export function applyGuardrails(
  * ("user-friendly", "modern", "budget flexible"), Constraints is NOT settled.
  * It becomes Unclear, quoting the vague word, so the question asks about it.
  */
-export function applyMixedConstraintsRule(decisions: DecisionItem[], text: string): DecisionItem[] {
+export function applyMixedConstraintsRule(
+  decisions: DecisionItem[],
+  text: string,
+  events: GuardrailEvent[] = [],
+): DecisionItem[] {
   return decisions.map((d) => {
     if (d.key !== "constraints" || d.status !== "confirmed" || !d.quote || d.confirmedBy === "user") return d;
     const outside = matchVagueTermsOfKinds(text, ["style", "quality", "money"]).filter(
@@ -93,6 +126,12 @@ export function applyMixedConstraintsRule(decisions: DecisionItem[], text: strin
     if (outside.length === 0) return d;
     const first = outside[0];
     const word = text.slice(first.start, first.end);
+    events.push({
+      key: "constraints",
+      kind: "mixedConstraints",
+      aiClaim: d.quote.text,
+      message: `The AI marked Constraints as confirmed from "${d.quote.text}", but the client also wrote "${word}", which is vague. Constraints stays Unclear.`,
+    });
     return {
       ...d,
       status: "unclear",

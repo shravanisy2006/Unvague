@@ -7,6 +7,7 @@ import type {
   Analysis,
   DecisionItem,
   DecisionKey,
+  ReplyChange,
   ReplyUpdate,
   Workspace,
 } from "@/lib/types";
@@ -70,12 +71,31 @@ function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "read
     questions,
     readiness: computeReadiness(decisions),
     pendingReply: ws.pendingReply,
+    changeLog: ws.changeLog ?? [],
   };
+}
+
+/** Plain-English status, used in the reply change log. */
+export function describeStatus(d: DecisionItem): string {
+  if (!d.applies) return "Not applicable";
+  if (d.status === "confirmed") {
+    return d.confirmedBy === "user" ? "Confirmed by you" : d.confirmedBy === "reply" ? "Confirmed from client reply" : "Confirmed from request";
+  }
+  if (d.status === "conflict") return "Conflict";
+  return `To be confirmed (${d.status === "unclear" ? "Unclear" : "Missing"})`;
 }
 
 /** Start a workspace from a fresh analysis (step 1). */
 export function createWorkspace(analysis: Analysis): Workspace {
-  return rebuild({ analysis, userAnswers: {}, appliesOverrides: {}, questionEdits: {}, checklist: [], pendingReply: [] });
+  return rebuild({
+    analysis,
+    userAnswers: {},
+    appliesOverrides: {},
+    questionEdits: {},
+    checklist: [],
+    pendingReply: [],
+    changeLog: [],
+  });
 }
 
 /**
@@ -162,13 +182,45 @@ export function applyDecidedReplyUpdates(ws: Workspace): Workspace {
   for (const u of ws.pendingReply) {
     if (u.kind === "newScope" && u.accepted === true) scopeChanges.push({ quote: u.quote, note: u.note });
   }
-  return rebuild({
+  const next = rebuild({
     ...ws,
     userAnswers,
     appliesOverrides,
     analysis: { ...ws.analysis, decisions, scopeChanges },
     pendingReply: ws.pendingReply.filter((u) => u.accepted === null),
   });
+
+  // Change log for this reply: what changed, what is still open, how the score moved.
+  const accepted = ws.pendingReply.filter((u) => u.accepted === true);
+  if (accepted.length === 0) return next;
+  const before = new Map(ws.decisions.map((d) => [d.key, d]));
+  const after = new Map(next.decisions.map((d) => [d.key, d]));
+  const changes: ReplyChange[] = accepted.map((u) => {
+    if (u.key === null) {
+      return { key: null, label: "New scope", kind: u.kind, from: "Not in the request", to: "Added in reply — scope change", quote: u.quote };
+    }
+    return {
+      key: u.key,
+      label: DECISION_BY_KEY[u.key].label,
+      kind: u.kind,
+      from: describeStatus(before.get(u.key)!),
+      to: describeStatus(after.get(u.key)!),
+      quote: u.quote,
+    };
+  });
+  return {
+    ...next,
+    changeLog: [
+      ...ws.changeLog,
+      {
+        round: ws.changeLog.length + 1,
+        changes,
+        stillOpen: next.decisions.filter((d) => d.applies && d.status !== "confirmed").map((d) => d.key),
+        scoreBefore: ws.readiness,
+        scoreAfter: next.readiness,
+      },
+    ],
+  };
 }
 
 /** Demo shortcut ("Simulate client reply"): accept everything except conflicts, then apply. */
