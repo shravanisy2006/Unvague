@@ -90,6 +90,10 @@ async function callOnce(
   const { key } = config();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const started = Date.now();
+  // Diagnostics only: model, timing and status. Never the client's text.
+  const log = (outcome: string) =>
+    console.info(`gemini call: model=${model} outcome=${outcome} ms=${Date.now() - started}`);
   try {
     const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
@@ -97,6 +101,7 @@ async function callOnce(
       body: JSON.stringify(body),
       signal: controller.signal,
     });
+    log(`status ${res.status}`);
     if (!res.ok) return { status: res.status, text: null };
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -104,6 +109,7 @@ async function callOnce(
     const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? null;
     return { status: 200, text };
   } catch (err) {
+    log((err as Error).name === "AbortError" ? "timeout" : `network error ${(err as Error).name}`);
     if ((err as Error).name === "AbortError") throw new AiError("The AI took too long to answer. Please try again.", true);
     throw new AiError("Could not reach the AI service. Please try again.", true);
   } finally {
