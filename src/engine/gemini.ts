@@ -18,8 +18,8 @@ export class AiError extends Error {
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // Each attempt gets a short timeout so a slow request format can be skipped,
 // and the whole call stays inside Vercel's 60-second limit.
-const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 15_000);
-const TOTAL_BUDGET_MS = 50_000;
+const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 20_000);
+const TOTAL_BUDGET_MS = 52_000;
 
 // Our task is careful extraction, not deep reasoning, so a low thinking level is
 // faster. Not every API version accepts it, so variants without it follow.
@@ -41,8 +41,32 @@ const inline = (system: string, user: string) => ({
 // The Gemini API has changed how JSON output is requested over time, and
 // projects can differ. We try these in order; a rejected (400) or slow
 // (timeout) format is skipped and the working one is remembered.
+// Order measured on Vercel (Dec 2026): plainJson+thinking ~10 s; jsonSchema ~15 s;
+// responseFormat rejected ("application/json" not accepted there), so it goes last.
 type Variant = { name: string; build: (system: string, user: string) => Record<string, unknown> };
 const VARIANTS: Variant[] = [
+  {
+    name: "plainJson+thinking",
+    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json" } }),
+  },
+  {
+    name: "jsonSchema+thinking",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
+    }),
+  },
+  {
+    name: "plainJson",
+    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+  },
+  {
+    name: "jsonSchema",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
+    }),
+  },
   {
     name: "responseFormat+thinking",
     build: (s, u) => ({
@@ -55,28 +79,6 @@ const VARIANTS: Variant[] = [
     build: (s, u) => ({
       ...withSystem(s, u),
       generationConfig: { temperature: 0.1, responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } } },
-    }),
-  },
-  {
-    name: "jsonSchema",
-    build: (s, u) => ({
-      ...withSystem(s, u),
-      generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
-    }),
-  },
-  {
-    name: "plainJson+thinking",
-    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json" } }),
-  },
-  {
-    name: "plainJson",
-    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
-  },
-  {
-    name: "jsonSchema+thinking",
-    build: (s, u) => ({
-      ...withSystem(s, u),
-      generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
     }),
   },
 ];

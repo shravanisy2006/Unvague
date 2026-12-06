@@ -29,7 +29,7 @@ describe("Gemini client", () => {
     const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(firstBody.generationConfig.thinkingConfig.thinkingLevel).toBe("low");
     const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
-    expect(secondBody.generationConfig.thinkingConfig).toBeUndefined();
+    expect(secondBody.generationConfig.responseJsonSchema).toBeDefined();
   });
 
   it("never shows badly shaped AI output", async () => {
