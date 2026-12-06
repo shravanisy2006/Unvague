@@ -29,15 +29,32 @@ describe("Gemini client", () => {
     const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(firstBody.generationConfig.thinkingConfig.thinkingLevel).toBe("low");
     const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
-    expect(secondBody.generationConfig.responseJsonSchema).toBeDefined();
+    expect(secondBody.generationConfig.thinkingConfig).toBeUndefined();
   });
 
-  it("retries once when the AI returns badly shaped JSON, then gives up", async () => {
+  it("never shows badly shaped AI output", async () => {
     const fetchMock = vi.fn().mockResolvedValue(geminiReply({ nonsense: true }));
     vi.stubGlobal("fetch", fetchMock);
     const { generateAiOutput, AiError } = await import("./gemini");
     await expect(generateAiOutput("s", "u")).rejects.toBeInstanceOf(AiError);
+  });
+
+  it("skips a format that is too slow and uses the next one", async () => {
+    process.env.GEMINI_ATTEMPT_TIMEOUT_MS = "50";
+    const hang = (_url: string, init: { signal: AbortSignal }) =>
+      new Promise<Response>((_, reject) =>
+        init.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))),
+      );
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(hang)
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    delete process.env.GEMINI_ATTEMPT_TIMEOUT_MS;
   });
 
   it("switches to the fallback model when the main model is rate-limited", async () => {

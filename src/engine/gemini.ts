@@ -16,57 +16,69 @@ export class AiError extends Error {
 }
 
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const TIMEOUT_MS = 45_000;
+// Each attempt gets a short timeout so a slow request format can be skipped,
+// and the whole call stays inside Vercel's 60-second limit.
+const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 15_000);
+const TOTAL_BUDGET_MS = 50_000;
 
 // Our task is careful extraction, not deep reasoning, so a low thinking level is
-// much faster. If a model or API version rejects this setting, the next variant
-// (without it) is tried automatically.
+// faster. Not every API version accepts it, so variants without it follow.
 const THINKING = { thinkingConfig: { thinkingLevel: "low" } };
 
-// The Gemini API has changed how JSON output is requested over time.
-// We try the current format first and fall back if the API rejects it.
-type Variant = (system: string, user: string) => Record<string, unknown>;
+const withSystem = (system: string, user: string) => ({
+  systemInstruction: { parts: [{ text: system }] },
+  contents: [{ role: "user", parts: [{ text: user }] }],
+});
+const inline = (system: string, user: string) => ({
+  contents: [
+    {
+      role: "user",
+      parts: [{ text: `${system}\n\nReturn only JSON matching this schema:\n${JSON.stringify(AI_JSON_SCHEMA)}\n\n${user}` }],
+    },
+  ],
+});
+
+// The Gemini API has changed how JSON output is requested over time, and
+// projects can differ. We try these in order; a rejected (400) or slow
+// (timeout) format is skipped and the working one is remembered.
+type Variant = { name: string; build: (system: string, user: string) => Record<string, unknown> };
 const VARIANTS: Variant[] = [
-  (system, user) => ({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: {
-      temperature: 0.1,
-      ...THINKING,
-      responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } },
-    },
-  }),
-  (system, user) => ({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: {
-      temperature: 0.1,
-      ...THINKING,
-      responseMimeType: "application/json",
-      responseJsonSchema: AI_JSON_SCHEMA,
-    },
-  }),
-  (system, user) => ({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: {
-      temperature: 0.1,
-      responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } },
-    },
-  }),
-  (system, user) => ({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: {
-      temperature: 0.1,
-      responseMimeType: "application/json",
-      responseJsonSchema: AI_JSON_SCHEMA,
-    },
-  }),
-  (system, user) => ({
-    contents: [{ role: "user", parts: [{ text: `${system}\n\nReturn only JSON matching this schema:\n${JSON.stringify(AI_JSON_SCHEMA)}\n\n${user}` }] }],
-    generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
-  }),
+  {
+    name: "responseFormat+thinking",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, ...THINKING, responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } } },
+    }),
+  },
+  {
+    name: "responseFormat",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, responseFormat: { text: { mimeType: "application/json", schema: AI_JSON_SCHEMA } } },
+    }),
+  },
+  {
+    name: "jsonSchema",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
+    }),
+  },
+  {
+    name: "plainJson+thinking",
+    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json" } }),
+  },
+  {
+    name: "plainJson",
+    build: (s, u) => ({ ...inline(s, u), generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+  },
+  {
+    name: "jsonSchema+thinking",
+    build: (s, u) => ({
+      ...withSystem(s, u),
+      generationConfig: { temperature: 0.1, ...THINKING, responseMimeType: "application/json", responseJsonSchema: AI_JSON_SCHEMA },
+    }),
+  },
 ];
 let workingVariant = 0; // remembered between requests on the same server
 
@@ -83,17 +95,20 @@ export function aiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL);
 }
 
+const TIMEOUT = -1; // status used for "this attempt took too long"
+
 async function callOnce(
   body: Record<string, unknown>,
   model: string,
+  variant: string,
 ): Promise<{ status: number; text: string | null }> {
   const { key } = config();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), attemptTimeoutMs());
   const started = Date.now();
-  // Diagnostics only: model, timing and status. Never the client's text.
+  // Diagnostics only: model, format, timing, status and Google's own error text. Never the client's text.
   const log = (outcome: string) =>
-    console.info(`gemini call: model=${model} outcome=${outcome} ms=${Date.now() - started}`);
+    console.info(`gemini call: model=${model} format=${variant} outcome=${outcome} ms=${Date.now() - started}`);
   try {
     const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
@@ -101,16 +116,30 @@ async function callOnce(
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    log(`status ${res.status}`);
-    if (!res.ok) return { status: res.status, text: null };
+    if (!res.ok) {
+      let reason = "";
+      try {
+        const err = (await res.json()) as { error?: { message?: string } };
+        reason = (err.error?.message ?? "").slice(0, 200);
+      } catch {
+        // no readable error body
+      }
+      log(`status ${res.status}${reason ? ` reason="${reason}"` : ""}`);
+      return { status: res.status, text: null };
+    }
     const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
     };
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? null;
+    const text =
+      data.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? null;
+    log("status 200");
     return { status: 200, text };
   } catch (err) {
-    log((err as Error).name === "AbortError" ? "timeout" : `network error ${(err as Error).name}`);
-    if ((err as Error).name === "AbortError") throw new AiError("The AI took too long to answer. Please try again.", true);
+    if ((err as Error).name === "AbortError") {
+      log("timeout");
+      return { status: TIMEOUT, text: null };
+    }
+    log(`network error ${(err as Error).name}`);
     throw new AiError("Could not reach the AI service. Please try again.", true);
   } finally {
     clearTimeout(timer);
@@ -147,12 +176,24 @@ export async function generateAiOutput(system: string, user: string): Promise<Ai
 }
 
 async function generateWithModel(system: string, user: string, model: string): Promise<AiOutput> {
+  const started = Date.now();
   let badOutputRetries = 1;
-  for (let v = workingVariant; v < VARIANTS.length; ) {
-    const { status, text } = await callOnce(VARIANTS[v](system, user), model);
+  let sawTimeout = false;
+  // Start with the format that worked last time, then try the others in order.
+  const order = [workingVariant, ...VARIANTS.map((_, i) => i).filter((i) => i !== workingVariant)];
 
+  for (let n = 0; n < order.length; ) {
+    if (Date.now() - started > TOTAL_BUDGET_MS) break;
+    const v = order[n];
+    const { status, text } = await callOnce(VARIANTS[v].build(system, user), model, VARIANTS[v].name);
+
+    if (status === TIMEOUT) {
+      sawTimeout = true;
+      n += 1; // this format is slow here; try the next one
+      continue;
+    }
     if (status === 400) {
-      v += 1; // this API version rejected the request format; try the next one
+      n += 1; // this format was rejected; try the next one
       continue;
     }
     if (status === 401 || status === 403) throw new AiError("The AI key was rejected. Check GEMINI_API_KEY.", false);
@@ -166,7 +207,8 @@ async function generateWithModel(system: string, user: string, model: string): P
       return output;
     }
     if (badOutputRetries-- > 0) continue; // same format, one more try
-    throw new AiError("The AI returned an answer we could not check, so nothing is shown. Please try again.", true);
+    n += 1; // this format gives output we can't use; try the next one
   }
+  if (sawTimeout) throw new AiError("The AI took too long to answer. Please try again.", true);
   throw new AiError("The AI service did not accept our request format.", false);
 }
