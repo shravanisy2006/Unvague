@@ -40,6 +40,20 @@ describe("Gemini client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("switches to the fallback model when the main model is rate-limited", async () => {
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("backup-model");
+    delete process.env.GEMINI_FALLBACK_MODEL;
+  });
+
   it("reports rate limits as retryable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
     const { generateAiOutput } = await import("./gemini");

@@ -9,6 +9,7 @@ export class AiError extends Error {
   constructor(
     message: string,
     public retryable: boolean,
+    public rateLimited = false,
   ) {
     super(message);
   }
@@ -82,8 +83,11 @@ export function aiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL);
 }
 
-async function callOnce(body: Record<string, unknown>): Promise<{ status: number; text: string | null }> {
-  const { key, model } = config();
+async function callOnce(
+  body: Record<string, unknown>,
+  model: string,
+): Promise<{ status: number; text: string | null }> {
+  const { key } = config();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -118,11 +122,28 @@ function parse(text: string | null): AiOutput | null {
   }
 }
 
-/** Asks Gemini for a structured reading of the text. Retries once on bad output. */
+/**
+ * Asks Gemini for a structured reading of the text. Retries once on bad output.
+ * If the main model hits its rate limit and GEMINI_FALLBACK_MODEL is set, tries
+ * that model once (free-tier limits are counted per model).
+ */
 export async function generateAiOutput(system: string, user: string): Promise<AiOutput> {
+  const { model } = config();
+  try {
+    return await generateWithModel(system, user, model);
+  } catch (err) {
+    const fallback = process.env.GEMINI_FALLBACK_MODEL;
+    if (err instanceof AiError && err.rateLimited && fallback && fallback !== model) {
+      return generateWithModel(system, user, fallback);
+    }
+    throw err;
+  }
+}
+
+async function generateWithModel(system: string, user: string, model: string): Promise<AiOutput> {
   let badOutputRetries = 1;
   for (let v = workingVariant; v < VARIANTS.length; ) {
-    const { status, text } = await callOnce(VARIANTS[v](system, user));
+    const { status, text } = await callOnce(VARIANTS[v](system, user), model);
 
     if (status === 400) {
       v += 1; // this API version rejected the request format; try the next one
@@ -130,7 +151,7 @@ export async function generateAiOutput(system: string, user: string): Promise<Ai
     }
     if (status === 401 || status === 403) throw new AiError("The AI key was rejected. Check GEMINI_API_KEY.", false);
     if (status === 404) throw new AiError("The AI model was not found. Check GEMINI_MODEL.", false);
-    if (status === 429) throw new AiError("The AI is busy right now (rate limit). Please try again in a minute.", true);
+    if (status === 429) throw new AiError("The AI is busy right now (rate limit). Please try again in a minute.", true, true);
     if (status >= 500) throw new AiError("The AI service had a problem. Please try again.", true);
 
     const output = parse(text);
