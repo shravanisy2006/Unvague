@@ -1,6 +1,6 @@
 "use client";
 
-// Main front-page shell (B2) wired to useWorkspace (B1), B3-B10 components, KickoffGateCard, and right-side workspace tabs.
+// Main front-page shell (B2) wired to useWorkspace (B1), B3-B12 components, KickoffGateCard, and right-side workspace tabs.
 
 import { useState } from "react";
 import { clientMessage, kickoffGate } from "@/engine";
@@ -8,6 +8,7 @@ import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
+import { AssumptionTrapToggle } from "./AssumptionTrapToggle";
 import { BriefEditor } from "./BriefEditor";
 import { ChecklistEditor } from "./ChecklistEditor";
 import { ExportButtons } from "./ExportButtons";
@@ -27,6 +28,7 @@ export function UnvagueWorkspace() {
   const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
+  const [showAssumptionTrap, setShowAssumptionTrap] = useState<boolean>(false);
 
   const hasUnsavedDraft =
     draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
@@ -39,6 +41,9 @@ export function UnvagueWorkspace() {
     fromSample,
     activeSampleId,
     isCafeSample,
+    hideContacts,
+    setHideContacts,
+    maskedCounts,
     analyzeRequest,
     analyzeReply,
     simulateReply,
@@ -63,6 +68,7 @@ export function UnvagueWorkspace() {
     setSelectedDecisionKey(null);
     setSelectedFlag(null);
     setHighlightedQuestionId(null);
+    setShowAssumptionTrap(false);
     await analyzeRequest(draftRequest);
   }
 
@@ -71,6 +77,7 @@ export function UnvagueWorkspace() {
     setSelectedDecisionKey(null);
     setSelectedFlag(null);
     setHighlightedQuestionId(null);
+    setShowAssumptionTrap(false);
     await loadSample(sampleId);
   }
 
@@ -133,6 +140,7 @@ export function UnvagueWorkspace() {
         <section aria-label="Paste a client request" className="grid gap-6 lg:grid-cols-3">
           <form
             onSubmit={handleSubmit}
+            aria-busy={loading}
             className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -176,9 +184,20 @@ export function UnvagueWorkspace() {
             />
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500">
-                Nothing is stored. Avoid pasting passwords or bank details.
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs text-slate-500">
+                  Nothing is stored. Avoid pasting passwords or bank details.
+                </p>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={hideContacts}
+                    onChange={(event) => setHideContacts(event.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  Hide emails and phone numbers
+                </label>
+              </div>
 
               <div className="flex items-center gap-2">
                 {isCafeSample && !ws.analysis.reply ? (
@@ -201,6 +220,13 @@ export function UnvagueWorkspace() {
                 </button>
               </div>
             </div>
+
+            {maskedCounts ? (
+              <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                Hid {maskedCounts.emails} email{maskedCounts.emails === 1 ? "" : "s"} and{" "}
+                {maskedCounts.phones} phone number{maskedCounts.phones === 1 ? "" : "s"} before sending.
+              </p>
+            ) : null}
 
             {fromSample ? (
               <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
@@ -297,16 +323,27 @@ export function UnvagueWorkspace() {
 
             {activeTab === "brief" ? (
               <div className="space-y-6">
-                <BriefEditor
-                  brief={ws.brief}
-                  scopeChanges={ws.analysis.scopeChanges}
-                  onAnswer={answer}
-                  onInclude={include}
-                />
-                <ChecklistEditor
-                  checklist={ws.checklist}
-                  onTick={tick}
-                />
+                {isCafeSample ? (
+                  <AssumptionTrapToggle
+                    showTrap={showAssumptionTrap}
+                    onToggle={setShowAssumptionTrap}
+                  />
+                ) : null}
+
+                {!(isCafeSample && showAssumptionTrap) ? (
+                  <>
+                    <BriefEditor
+                      brief={ws.brief}
+                      scopeChanges={ws.analysis.scopeChanges}
+                      onAnswer={answer}
+                      onInclude={include}
+                    />
+                    <ChecklistEditor
+                      checklist={ws.checklist}
+                      onTick={tick}
+                    />
+                  </>
+                ) : null}
               </div>
             ) : null}
 
