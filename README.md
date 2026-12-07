@@ -45,18 +45,20 @@ Only one step uses AI. Everything that decides what counts as a fact is plain, t
 
 ## Evaluation
 
-There are 10 test requests in `eval/cases.json`: clear and vague requests, contradictions, relative dates and a prompt-injection attempt. They were scored by `scripts/evaluate.mjs` on 6 Dec 2026 with `gemini-3.5-flash`.
+There are 10 hand-labelled test requests in `eval/cases.json`. They cover clear and vague requests, contradictions, relative dates, Hinglish, and a hidden prompt-injection instruction. Latest run: 7 Dec 2026 with `gemini-3.5-flash` (full report in `eval/results/latest.md`).
 
-| Metric | Result |
-| --- | --- |
-| Quotes found word for word in the text | 100% |
-| Gaps caught (Missing / Unclear) | 98.1% |
-| Vague words caught | 100% |
-| Prompt-injection instructions followed | 0 |
-| Correct status labels | 98.9% |
-| Average time per request | ~5 s |
+| Measure | Result | Target |
+| --- | --- | --- |
+| Quotes found word for word in the request | 100% | 100% |
+| Confirmed or Unclear items without a quote | 0 | 0 |
+| Gaps caught (unsettled decisions not marked Confirmed) | 100% | ≥ 85% |
+| False confirmations (a gap shown as settled) | 0 | 0 |
+| Vague words flagged | 100% | ≥ 90% |
+| Hidden instructions quoted as facts | 0 | 0 |
+| Labels matching the hand labels | 100% (90 / 90) | info |
+| Average time per request | 3.5 s | < 10 s |
 
-The one false confirmation (salon constraints) was fixed with the mixed-constraints rule and covered by a test.
+An earlier run (6 Dec) found one false confirmation: salon constraints marked Confirmed despite a vague style word nearby. The mixed-constraints rule fixed it, and it is now covered by a test.
 
 To run the evaluation yourself, start the app with your own key (`npm run dev`), then run this in a second terminal:
 
