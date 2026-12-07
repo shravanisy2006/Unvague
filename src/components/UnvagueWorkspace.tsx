@@ -1,6 +1,6 @@
 "use client";
 
-// Main front-page shell (B2) wired to useWorkspace (B1), B3-B8 components, and right-side workspace tabs.
+// Main front-page shell (B2) wired to useWorkspace (B1), B3-B10 components, KickoffGateCard, and right-side workspace tabs.
 
 import { useState } from "react";
 import { clientMessage, kickoffGate } from "@/engine";
@@ -10,9 +10,11 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
 import { BriefEditor } from "./BriefEditor";
 import { ChecklistEditor } from "./ChecklistEditor";
+import { ExportButtons } from "./ExportButtons";
 import { KickoffGateCard } from "./KickoffGateCard";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
+import { ReplyPanel } from "./ReplyPanel";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
 import { VideoBlock } from "./VideoBlock";
@@ -38,7 +40,10 @@ export function UnvagueWorkspace() {
     activeSampleId,
     isCafeSample,
     analyzeRequest,
+    analyzeReply,
     simulateReply,
+    decide,
+    applyReply,
     answer,
     include,
     tick,
@@ -73,6 +78,7 @@ export function UnvagueWorkspace() {
     setSelectedFlag(null);
     setHighlightedQuestionId(null);
     simulateReply();
+    setActiveTab("reply");
   }
 
   function handleSelectDecision(key: DecisionKey) {
@@ -96,7 +102,10 @@ export function UnvagueWorkspace() {
     { id: "review", label: "Review" },
     { id: "brief", label: "Brief & checklist" },
     { id: "questions", label: `Questions (${ws.questions.length})` },
-    { id: "reply", label: "Client reply" },
+    {
+      id: "reply",
+      label: ws.pendingReply.length > 0 ? `Client reply (${ws.pendingReply.length})` : "Client reply",
+    },
   ];
 
   return (
@@ -112,7 +121,10 @@ export function UnvagueWorkspace() {
             </p>
           </div>
 
-          <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
+            <ExportButtons ws={ws} />
+          </div>
         </div>
       </header>
 
@@ -287,6 +299,7 @@ export function UnvagueWorkspace() {
               <div className="space-y-6">
                 <BriefEditor
                   brief={ws.brief}
+                  scopeChanges={ws.analysis.scopeChanges}
                   onAnswer={answer}
                   onInclude={include}
                 />
@@ -308,12 +321,17 @@ export function UnvagueWorkspace() {
             ) : null}
 
             {activeTab === "reply" ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 className="text-base font-semibold text-slate-900">Client reply</h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Full reply checking (B9) is next. For now, use <strong>Simulate client reply</strong> above on the caf&eacute; sample.
-                </p>
-              </div>
+              <ReplyPanel
+                pendingReply={ws.pendingReply}
+                hasReply={ws.analysis.reply !== null}
+                isCafeSample={isCafeSample}
+                loading={loading}
+                loadingReply={loadingAction === "reply"}
+                onAnalyzeReply={analyzeReply}
+                onSimulateReply={handleSimulateReply}
+                onDecide={decide}
+                onApply={applyReply}
+              />
             ) : null}
           </div>
         </section>

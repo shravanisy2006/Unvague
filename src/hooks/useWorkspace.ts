@@ -5,7 +5,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  acceptAllReplyUpdates,
   applyDecidedReplyUpdates,
   applyUserAnswer,
   createWorkspace,
@@ -101,7 +100,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     setError(null);
     setFromSample(true);
     lastFailedActionRef.current = null;
-    setWs((prev) => acceptAllReplyUpdates(setPendingReply(prev, cafeSample.reply!, sampleReplyUpdates)));
+    setWs((prev) => setPendingReply(prev, cafeSample.reply!, sampleReplyUpdates));
   }, []);
 
   const prepareText = useCallback(
