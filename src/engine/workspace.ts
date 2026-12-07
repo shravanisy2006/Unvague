@@ -43,7 +43,10 @@ function effectiveDecisions(
       };
     }
     if (answer !== undefined) {
-      return { ...d, status: "confirmed", confirmedBy: "user", userValue: answer };
+      const note = d.quote
+        ? `Your answer. The client wrote "${d.quote.text}".`
+        : "Your answer. The client did not mention this.";
+      return { ...d, status: "confirmed", confirmedBy: "user", userValue: answer, note };
     }
     return d;
   });

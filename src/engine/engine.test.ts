@@ -431,3 +431,12 @@ describe("no-guess proof, reply change log, client messages", () => {
     expect(email).toContain("Best regards,");
   });
 });
+
+describe("notes on answered decisions", () => {
+  it("replaces the stale note with one that matches the user's answer", () => {
+    const ws = applyUserAnswer(createWorkspace(sampleReview), "deadline", "15 January");
+    expect(ws.decisions.find((d) => d.key === "deadline")!.note).toBe('Your answer. The client wrote "ASAP".');
+    const ws2 = applyUserAnswer(createWorkspace(sampleReview), "responsibilities", "Priya approves");
+    expect(ws2.decisions.find((d) => d.key === "responsibilities")!.note).toBe("Your answer. The client did not mention this.");
+  });
+});
