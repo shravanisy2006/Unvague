@@ -10,11 +10,13 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
 import { AssumptionTrapToggle } from "./AssumptionTrapToggle";
 import { BriefEditor } from "./BriefEditor";
+import { CheckedByCodePanel } from "./CheckedByCodePanel";
 import { ChecklistEditor } from "./ChecklistEditor";
 import { ExportButtons } from "./ExportButtons";
 import { KickoffGateCard } from "./KickoffGateCard";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
+import { ReplyChangeLog, DeltaPill, scoreDelta } from "./ReplyChangeLog";
 import { ReplyPanel } from "./ReplyPanel";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
@@ -104,6 +106,7 @@ export function UnvagueWorkspace() {
   }
 
   const gate = kickoffGate(ws);
+  const lastRound = ws.changeLog.length > 0 ? ws.changeLog[ws.changeLog.length - 1] : null;
 
   const tabs: { id: WorkspaceTab; label: string }[] = [
     { id: "review", label: "Review" },
@@ -128,8 +131,15 @@ export function UnvagueWorkspace() {
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
+          <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+            <div className="flex items-center gap-2">
+              {lastRound ? (
+                <span key={lastRound.round} title={`After client reply ${lastRound.round}`}>
+                  <DeltaPill delta={scoreDelta(lastRound)} />
+                </span>
+              ) : null}
+              <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
+            </div>
             <ExportButtons ws={ws} />
           </div>
         </div>
@@ -311,6 +321,10 @@ export function UnvagueWorkspace() {
             </div>
 
             {activeTab === "review" ? (
+              <CheckedByCodePanel decisions={ws.decisions} guardrailLog={ws.analysis.guardrailLog} />
+            ) : null}
+
+            {activeTab === "review" ? (
               <ReviewPanel
                 decisions={ws.decisions}
                 readiness={ws.readiness}
@@ -370,6 +384,8 @@ export function UnvagueWorkspace() {
                 onApply={applyReply}
               />
             ) : null}
+
+            {activeTab === "reply" ? <ReplyChangeLog changeLog={ws.changeLog} /> : null}
           </div>
         </section>
       </main>
