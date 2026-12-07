@@ -1,19 +1,25 @@
 "use client";
 
-// Main front-page shell (B2) wired to useWorkspace (B1), ReadinessBadge (B3), RequestPanel (B4), ReviewPanel (B5), and VagueWordPopover (B6).
+// Main front-page shell (B2) wired to useWorkspace (B1), B3-B8 components, and right-side workspace tabs.
 
 import { useState } from "react";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
+import { BriefEditor } from "./BriefEditor";
+import { ChecklistEditor } from "./ChecklistEditor";
+import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
 import { VideoBlock } from "./VideoBlock";
 
+type WorkspaceTab = "review" | "brief" | "questions" | "reply";
+
 export function UnvagueWorkspace() {
   const [draftRequest, setDraftRequest] = useState<string>(cafeSample.request);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("review");
   const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
@@ -33,6 +39,8 @@ export function UnvagueWorkspace() {
     simulateReply,
     answer,
     include,
+    tick,
+    editQuestion,
     loadSample,
     retry,
     clearError,
@@ -70,12 +78,22 @@ export function UnvagueWorkspace() {
   }
 
   function handleJumpToQuestion(questionId: string) {
+    setActiveTab("questions");
     setHighlightedQuestionId(questionId);
-    const element = document.getElementById(`question-${questionId}`);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    window.setTimeout(() => {
+      const element = document.getElementById(`question-${questionId}`);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 50);
   }
+
+  const tabs: { id: WorkspaceTab; label: string }[] = [
+    { id: "review", label: "Review" },
+    { id: "brief", label: "Brief & checklist" },
+    { id: "questions", label: `Questions (${ws.questions.length})` },
+    { id: "reply", label: "Client reply" },
+  ];
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -205,7 +223,7 @@ export function UnvagueWorkspace() {
           <VideoBlock />
         </section>
 
-        {/* Two-column workspace: Request left (~40%), Review right (~60%) */}
+        {/* Two-column workspace: Request left (~40%), Review/Brief/Questions/Reply right (~60%) */}
         <section
           aria-label="Brief review workspace"
           className="grid gap-6 lg:grid-cols-12"
@@ -222,43 +240,74 @@ export function UnvagueWorkspace() {
             />
           </div>
 
-          <div className="space-y-6 lg:col-span-7">
-            <ReviewPanel
-              decisions={ws.decisions}
-              readiness={ws.readiness}
-              selectedDecisionKey={selectedDecisionKey}
-              onSelectDecision={handleSelectDecision}
-              onAnswer={answer}
-              onInclude={include}
-            />
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="text-base font-semibold text-slate-900">
-                Questions to send ({ws.questions.length})
-              </h2>
-              {ws.questions.length === 0 ? (
-                <p className="mt-2 text-sm text-emerald-700">
-                  Nothing to ask &mdash; this brief is ready.
-                </p>
-              ) : (
-                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-800">
-                  {ws.questions.map((question) => {
-                    const isHighlighted = highlightedQuestionId === question.id;
-                    return (
-                      <li
-                        key={question.id}
-                        id={`question-${question.id}`}
-                        className={`rounded px-2 py-1 transition-colors ${
-                          isHighlighted ? "bg-amber-50 ring-1 ring-amber-300" : ""
-                        }`}
-                      >
-                        {question.text}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+          <div className="space-y-4 lg:col-span-7">
+            <div
+              role="tablist"
+              aria-label="Review sections"
+              className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2"
+            >
+              {tabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                      isActive
+                        ? "bg-slate-900 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
+
+            {activeTab === "review" ? (
+              <ReviewPanel
+                decisions={ws.decisions}
+                readiness={ws.readiness}
+                selectedDecisionKey={selectedDecisionKey}
+                onSelectDecision={handleSelectDecision}
+                onAnswer={answer}
+                onInclude={include}
+              />
+            ) : null}
+
+            {activeTab === "brief" ? (
+              <div className="space-y-6">
+                <BriefEditor
+                  brief={ws.brief}
+                  onAnswer={answer}
+                  onInclude={include}
+                />
+                <ChecklistEditor
+                  checklist={ws.checklist}
+                  onTick={tick}
+                />
+              </div>
+            ) : null}
+
+            {activeTab === "questions" ? (
+              <QuestionsPanel
+                questions={ws.questions}
+                highlightedQuestionId={highlightedQuestionId}
+                onEditQuestion={editQuestion}
+              />
+            ) : null}
+
+            {activeTab === "reply" ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <h2 className="text-base font-semibold text-slate-900">Client reply</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Full reply checking (B9) is next. For now, use <strong>Simulate client reply</strong> above on the caf&eacute; sample.
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
       </main>
