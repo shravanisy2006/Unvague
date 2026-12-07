@@ -7,6 +7,7 @@ import { assembleAnalysis } from "./analysis";
 import { questionFor } from "./questions";
 import { clientMessage } from "./clientMessage";
 import { resolveReply } from "./replyResolver";
+import { kickoffGate } from "./gate";
 import {
   acceptAllReplyUpdates,
   applyDecidedReplyUpdates,
@@ -438,5 +439,27 @@ describe("notes on answered decisions", () => {
     expect(ws.decisions.find((d) => d.key === "deadline")!.note).toBe('Your answer. The client wrote "ASAP".');
     const ws2 = applyUserAnswer(createWorkspace(sampleReview), "responsibilities", "Priya approves");
     expect(ws2.decisions.find((d) => d.key === "responsibilities")!.note).toBe("Your answer. The client did not mention this.");
+  });
+});
+
+describe("kickoff gate", () => {
+  it("blocks the café request and names what would be guessed", () => {
+    const gate = kickoffGate(createWorkspace(sampleReview));
+    expect(gate.ready).toBe(false);
+    expect(gate.settled).toBe(2);
+    expect(gate.blockers.map((b) => b.key)).toEqual(["deadline", "definitionOfDone"]);
+    expect(gate.headline).toBe("Not ready to start: 2 open blockers");
+    expect(gate.advice).toBe("Send the questions first. Starting now means guessing the deadline and the definition of done.");
+    expect(gate.blockers.every((b) => b.questionId !== null)).toBe(true);
+  });
+
+  it("still blocks after the client reply until 'done' is agreed, then opens", () => {
+    const replied = acceptAllReplyUpdates(setPendingReply(createWorkspace(sampleReview), cafeSample.reply!, sampleReplyUpdates));
+    const gate = kickoffGate(replied);
+    expect(gate.blockers.map((b) => b.key)).toEqual(["definitionOfDone"]);
+    expect(gate.headline).toBe("Not ready to start: 1 open blocker");
+    const done = kickoffGate(applyUserAnswer(replied, "definitionOfDone", "Live site, 2 rounds of changes"));
+    expect(done.ready).toBe(true);
+    expect(done.headline).toBe("Ready to start");
   });
 });

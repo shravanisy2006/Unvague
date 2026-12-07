@@ -10,17 +10,32 @@ interface QuestionsPanelProps {
   questions: ClientQuestion[];
   highlightedQuestionId: string | null;
   onEditQuestion: (id: string, text: string) => void;
+  whatsappText: string;
+  emailText: string;
 }
 
 export function QuestionsPanel({
   questions,
   highlightedQuestionId,
   onEditQuestion,
+  whatsappText,
+  emailText,
 }: QuestionsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
+  const [copiedFormat, setCopiedFormat] = useState<"chat" | "email" | null>(null);
+
+  async function handleCopyFormat(format: "chat" | "email") {
+    try {
+      await navigator.clipboard.writeText(format === "chat" ? whatsappText : emailText);
+      setCopiedFormat(format);
+      window.setTimeout(() => setCopiedFormat((prev) => (prev === format ? null : prev)), 2000);
+    } catch {
+      setCopiedFormat(null);
+    }
+  }
 
   function startEdit(question: ClientQuestion) {
     setEditingId(question.id);
@@ -68,13 +83,29 @@ export function QuestionsPanel({
         </div>
 
         {questions.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => void handleCopyAll()}
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-          >
-            {copiedAll ? "Copied!" : "Copy all"}
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyFormat("chat")}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              {copiedFormat === "chat" ? "Copied!" : "Copy as WhatsApp message"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyFormat("email")}
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              {copiedFormat === "email" ? "Copied!" : "Copy as email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyAll()}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              {copiedAll ? "Copied!" : "Copy list"}
+            </button>
+          </div>
         ) : null}
       </div>
 

@@ -2,7 +2,7 @@
 
 // Deliverables checklist (B7) grouped by lifecycle phase with blocked-item styling.
 
-import { PHASE_LABEL } from "@/engine";
+import { PHASE_LABEL, TO_BE_CONFIRMED } from "@/engine";
 import type { ChecklistItem, Phase } from "@/lib/types";
 
 interface ChecklistEditorProps {
@@ -45,12 +45,14 @@ export function ChecklistEditor({ checklist, onTick }: ChecklistEditorProps) {
                       <input
                         type="checkbox"
                         checked={item.done}
+                        disabled={item.blocked && !item.done}
+                        title={item.blocked && !item.done ? "Confirm this decision first" : undefined}
                         onChange={(event) => onTick(item.id, event.target.checked)}
                         className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                       />
                       <span className={item.done ? "line-through text-slate-400" : ""}>
                         {item.text}
-                        {item.blocked ? (
+                        {item.blocked && !item.text.includes(TO_BE_CONFIRMED) ? (
                           <span className="ml-1.5 text-xs font-normal text-slate-400">
                             (waiting for confirmation)
                           </span>

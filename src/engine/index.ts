@@ -9,3 +9,4 @@ export { DECISIONS, DECISION_BY_KEY, PHASE_LABEL } from "@/lib/decisions";
 export { VAGUE_TERMS } from "./vagueTerms";
 export { maskContactDetails, EMAIL_PLACEHOLDER, PHONE_PLACEHOLDER, type MaskResult } from "./mask";
 export { clientMessage, type MessageStyle } from "./clientMessage";
+export { kickoffGate, GATE_KEYS, type KickoffGate, type GateItem } from "./gate";

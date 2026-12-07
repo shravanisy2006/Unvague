@@ -3,12 +3,14 @@
 // Main front-page shell (B2) wired to useWorkspace (B1), B3-B8 components, and right-side workspace tabs.
 
 import { useState } from "react";
+import { clientMessage, kickoffGate } from "@/engine";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
 import { BriefEditor } from "./BriefEditor";
 import { ChecklistEditor } from "./ChecklistEditor";
+import { KickoffGateCard } from "./KickoffGateCard";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
 import { RequestPanel } from "./RequestPanel";
@@ -87,6 +89,8 @@ export function UnvagueWorkspace() {
       }
     }, 50);
   }
+
+  const gate = kickoffGate(ws);
 
   const tabs: { id: WorkspaceTab; label: string }[] = [
     { id: "review", label: "Review" },
@@ -228,7 +232,7 @@ export function UnvagueWorkspace() {
           aria-label="Brief review workspace"
           className="grid gap-6 lg:grid-cols-12"
         >
-          <div className="space-y-4 lg:col-span-5">
+          <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-4 lg:self-start">
             <RequestPanel
               request={ws.analysis.request}
               reply={ws.analysis.reply}
@@ -238,6 +242,7 @@ export function UnvagueWorkspace() {
               onSelectFlag={setSelectedFlag}
               onJumpToQuestion={handleJumpToQuestion}
             />
+            <KickoffGateCard gate={gate} onJumpToQuestion={handleJumpToQuestion} />
           </div>
 
           <div className="space-y-4 lg:col-span-7">
@@ -297,6 +302,8 @@ export function UnvagueWorkspace() {
                 questions={ws.questions}
                 highlightedQuestionId={highlightedQuestionId}
                 onEditQuestion={editQuestion}
+                whatsappText={clientMessage(ws, "chat")}
+                emailText={clientMessage(ws, "email")}
               />
             ) : null}
 
