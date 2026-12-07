@@ -4,6 +4,7 @@
 
 import { DECISION_BY_KEY } from "@/engine";
 import type { DecisionItem, Quote, TextSource, VagueFlag } from "@/lib/types";
+import { VagueWordPopover } from "./VagueWordPopover";
 
 interface RequestPanelProps {
   request: string;
@@ -12,6 +13,7 @@ interface RequestPanelProps {
   selectedDecision: DecisionItem | null;
   selectedFlag: VagueFlag | null;
   onSelectFlag: (flag: VagueFlag | null) => void;
+  onJumpToQuestion: (questionId: string) => void;
 }
 
 interface TextSlice {
@@ -180,6 +182,7 @@ export function RequestPanel({
   selectedDecision,
   selectedFlag,
   onSelectFlag,
+  onJumpToQuestion,
 }: RequestPanelProps) {
   const primaryQuote = selectedDecision?.quote ?? null;
   const conflictQuote = selectedDecision?.conflictQuote ?? null;
@@ -262,31 +265,11 @@ export function RequestPanel({
       ) : null}
 
       {selectedFlag ? (
-        <div
-          role="status"
-          className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-slate-800"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-950">
-                &ldquo;{selectedFlag.term}&rdquo;
-              </span>
-              {selectedFlag.aiSuggested ? (
-                <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                  AI-suggested
-                </span>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => onSelectFlag(null)}
-              className="font-medium text-slate-600 underline hover:text-slate-900"
-            >
-              Close
-            </button>
-          </div>
-          <p className="mt-1 text-slate-700">{selectedFlag.reason}</p>
-        </div>
+        <VagueWordPopover
+          flag={selectedFlag}
+          onJumpToQuestion={onJumpToQuestion}
+          onClose={() => onSelectFlag(null)}
+        />
       ) : null}
     </section>
   );
