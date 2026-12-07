@@ -1,13 +1,14 @@
 "use client";
 
-// Editable project brief (B7): displays confirmed fields, marks unresolved fields To be confirmed, and copies plain text.
+// Editable project brief (B7): displays confirmed fields, marks unresolved fields To be confirmed, shows scope changes, and copies plain text.
 
 import { useState } from "react";
 import { TO_BE_CONFIRMED } from "@/engine";
-import type { BriefField, ConfirmedBy, DecisionKey } from "@/lib/types";
+import type { BriefField, ConfirmedBy, DecisionKey, ScopeChange } from "@/lib/types";
 
 interface BriefEditorProps {
   brief: BriefField[];
+  scopeChanges: ScopeChange[];
   onAnswer: (key: DecisionKey, text: string) => void;
   onInclude: (key: DecisionKey, applies: boolean) => void;
 }
@@ -34,7 +35,7 @@ function getBasisBadge(basis: ConfirmedBy | null): { label: string; className: s
   return null;
 }
 
-function formatBriefPlainText(brief: BriefField[]): string {
+function formatBriefPlainText(brief: BriefField[], scopeChanges: ScopeChange[]): string {
   const lines = ["PROJECT BRIEF", ""];
   for (const field of brief) {
     if (!field.applies) {
@@ -45,10 +46,16 @@ function formatBriefPlainText(brief: BriefField[]): string {
       lines.push(`${field.label}: ${TO_BE_CONFIRMED}`);
     }
   }
+  if (scopeChanges.length > 0) {
+    lines.push("", "ADDED IN REPLY (SCOPE CHANGES)");
+    for (const change of scopeChanges) {
+      lines.push(`- "${change.quote.text}" (${change.note})`);
+    }
+  }
   return lines.join("\n");
 }
 
-export function BriefEditor({ brief, onAnswer, onInclude }: BriefEditorProps) {
+export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefEditorProps) {
   const [editingKey, setEditingKey] = useState<DecisionKey | null>(null);
   const [draft, setDraft] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
@@ -66,7 +73,7 @@ export function BriefEditor({ brief, onAnswer, onInclude }: BriefEditorProps) {
 
   async function handleCopyBrief() {
     try {
-      await navigator.clipboard.writeText(formatBriefPlainText(brief));
+      await navigator.clipboard.writeText(formatBriefPlainText(brief, scopeChanges));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -186,6 +193,28 @@ export function BriefEditor({ brief, onAnswer, onInclude }: BriefEditorProps) {
           );
         })}
       </ul>
+
+      {scopeChanges.length > 0 ? (
+        <div className="mt-4 border-t border-slate-200 pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-orange-800">
+            Scope changes
+          </h3>
+          <ul className="mt-2 space-y-2">
+            {scopeChanges.map((change, index) => (
+              <li
+                key={`${change.quote.start}-${index}`}
+                className="rounded-lg border border-orange-200 bg-orange-50/60 p-3 text-sm"
+              >
+                <span className="inline-block rounded-full border border-orange-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-orange-800">
+                  Added in reply &mdash; scope change
+                </span>
+                <p className="mt-1.5 italic text-slate-800">&ldquo;{change.quote.text}&rdquo;</p>
+                {change.note ? <p className="mt-0.5 text-xs text-slate-600">{change.note}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
