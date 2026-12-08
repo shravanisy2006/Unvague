@@ -84,7 +84,7 @@ export function Hero() {
                 href="#try"
                 className="rounded-full bg-[#0b0b0c] px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
               >
-                Try the café example
+                Try an example
               </a>
               <a
                 href="#how"

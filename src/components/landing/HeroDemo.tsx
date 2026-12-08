@@ -1,8 +1,8 @@
 "use client";
 
-// Hero line: the café message with its vague words out of focus. One by one each
-// word sharpens and shows the question that would settle it. Plays once, quickly,
-// then stays sharp; with reduced motion every word is shown in focus at once.
+// Hero line: a vague client message with its vague phrases out of focus. One by one each
+// phrase sharpens and shows the question that would settle it. Plays once, quickly,
+// then stays sharp; with reduced motion every phrase is shown in focus at once.
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "./useInView";
@@ -11,13 +11,13 @@ type Part = string | { word: string; ask: string; after?: string };
 
 const LINE: Part[] = [
   "Need a ",
-  { word: "modern", ask: "an example you like?" },
-  " website for my café. Keep it ",
-  { word: "simple", ask: "what does simple mean?" },
+  { word: "good platform", ask: "a website, an app, or both?" },
+  " for our launch. Keep it ",
+  { word: "user-friendly", ask: "for whom? an example?" },
   ", just ",
-  { word: "a few pages", ask: "which pages?" },
-  ". Can you do it ",
-  { word: "ASAP", ask: "by which date?", after: "?" },
+  { word: "the basics", ask: "which features exactly?" },
+  ". Can you finish it ",
+  { word: "quickly", ask: "by which date?", after: "?" },
 ];
 
 const VAGUE_COUNT = LINE.filter((p) => typeof p !== "string").length;
@@ -52,7 +52,7 @@ export function HeroDemo() {
   return (
     <figure ref={ref} className="w-full">
       <p
-        aria-label="Need a modern website for my café. Keep it simple, just a few pages. Can you do it ASAP?"
+        aria-label="Need a good platform for our launch. Keep it user-friendly, just the basics. Can you finish it quickly?"
         className="font-display text-[1.65rem] font-medium leading-[2.4] tracking-tight text-[#0b0b0c] sm:text-4xl sm:leading-[2.2]"
       >
         {LINE.map((part, i) => {
@@ -95,7 +95,7 @@ export function HeroDemo() {
         })}
       </p>
       <figcaption className="sr-only">
-        Unvague marks the vague words modern, simple, a few pages and ASAP, and turns each into a question for the client.
+        Unvague marks the vague phrases good platform, user-friendly, the basics and quickly, and turns each into a question for the client.
       </figcaption>
     </figure>
   );
