@@ -66,7 +66,7 @@ const SECONDARY =
 
 export function UnvagueWorkspace() {
   const [draftRequest, setDraftRequest] = useState<string>(cafeSample.request);
-  const [step, setStep] = useState<Step>("review");
+  const [step, setStep] = useState<Step>("message");
   const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
