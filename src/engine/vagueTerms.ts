@@ -74,6 +74,8 @@ export const VAGUE_TERMS: VagueTerm[] = [
   t("several", AMOUNT, "No number or list."),
   t("a couple of", AMOUNT, "Usually 2, but often more in practice."),
   t("basic", AMOUNT, "Which items count as \"basic\"?"),
+  t("the basics", AMOUNT, "Which features count as \"the basics\"?"),
+  t("platform", AMOUNT, "\"Platform\" could mean a website, an app, or a dashboard."),
   t("etc", AMOUNT, "\"Etc.\" hides unlisted items that will be expected later.", "etc\\.?|and so on"),
   t("standard", AMOUNT, "Standard by whose definition?"),
   t("everything", AMOUNT, "Unbounded scope."),
