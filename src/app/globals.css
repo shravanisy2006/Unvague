@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Light theme only for now, so text stays readable when the computer is in dark mode.
@@ -48,4 +49,28 @@ body {
 .unvague-pop { animation: unvague-pop 0.5s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .unvague-pop { animation: none; }
+}
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Landing motif: vague words drift in and out of focus */
+@keyframes blur-breathe {
+  0%, 100% { filter: blur(0); opacity: 1; }
+  45%, 60% { filter: blur(6px); opacity: 0.55; }
+}
+.blur-breathe { animation: blur-breathe 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .blur-breathe { animation: none; }
+}
+
+/* "Confirmed" lands like a rubber stamp when a decision is settled */
+@keyframes unvague-stamp {
+  0% { transform: scale(1.8) rotate(-10deg); opacity: 0; }
+  55% { transform: scale(0.92) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.unvague-stamp { display: inline-block; animation: unvague-stamp 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .unvague-stamp { animation: none; }
 }

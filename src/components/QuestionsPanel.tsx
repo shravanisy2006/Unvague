@@ -87,21 +87,21 @@ export function QuestionsPanel({
             <button
               type="button"
               onClick={() => void handleCopyFormat("chat")}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
             >
               {copiedFormat === "chat" ? "Copied!" : "Copy as WhatsApp message"}
             </button>
             <button
               type="button"
               onClick={() => void handleCopyFormat("email")}
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="rounded-lg bg-[#0b0b0c] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
             >
               {copiedFormat === "email" ? "Copied!" : "Copy as email"}
             </button>
             <button
               type="button"
               onClick={() => void handleCopyAll()}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
             >
               {copiedAll ? "Copied!" : "Copy list"}
             </button>
@@ -140,7 +140,7 @@ export function QuestionsPanel({
                       <button
                         type="button"
                         onClick={() => startEdit(question)}
-                        className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                        className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
                       >
                         Edit
                       </button>
@@ -168,12 +168,12 @@ export function QuestionsPanel({
                       rows={2}
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
                     />
                     <div className="flex items-center gap-2">
                       <button
                         type="submit"
-                        className="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                        className="rounded-md bg-[#0b0b0c] px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
                       >
                         Save
                       </button>

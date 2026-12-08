@@ -67,7 +67,7 @@ export function ReplyPanel({
             type="button"
             disabled={loading}
             onClick={onSimulateReply}
-            className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50"
+            className="rounded-lg border border-[#e8cf4a] bg-[#fff8d1] px-3 py-1.5 text-xs font-semibold text-[#0b0b0c] transition-colors hover:bg-[#fff1a8] disabled:opacity-50"
           >
             Simulate client reply
           </button>
@@ -84,14 +84,14 @@ export function ReplyPanel({
           value={replyDraft}
           onChange={(event) => setReplyDraft(event.target.value)}
           placeholder="Paste the client's reply..."
-          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
         />
 
         <div className="flex items-center justify-end">
           <button
             type="submit"
             disabled={loading || !replyDraft.trim()}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+            className="rounded-lg bg-[#0b0b0c] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-50"
           >
             {loadingReply ? "Checking reply..." : "Check reply"}
           </button>

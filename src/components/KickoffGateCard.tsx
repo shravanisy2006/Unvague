@@ -44,7 +44,7 @@ export function KickoffGateCard({ gate, onJumpToQuestion }: KickoffGateCardProps
               <button
                 type="button"
                 onClick={() => onJumpToQuestion(item.questionId!)}
-                className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
               >
                 See the question
               </button>

@@ -48,7 +48,7 @@ export function ChecklistEditor({ checklist, onTick }: ChecklistEditorProps) {
                         disabled={item.blocked && !item.done}
                         title={item.blocked && !item.done ? "Confirm this decision first" : undefined}
                         onChange={(event) => onTick(item.id, event.target.checked)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0b0b0c] focus:ring-[#ffe14d]"
                       />
                       <span className={item.done ? "line-through text-slate-400" : ""}>
                         {item.text}

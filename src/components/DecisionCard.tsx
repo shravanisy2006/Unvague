@@ -94,7 +94,7 @@ export function DecisionCard({
       onClick={() => onSelect(decision.key)}
       className={`cursor-pointer rounded-lg border p-3.5 transition-colors ${
         isSelected
-          ? "border-indigo-400 bg-indigo-50/40 ring-1 ring-indigo-300"
+          ? "border-[#0b0b0c] bg-[#fffbe6] ring-1 ring-[#e8cf4a]"
           : "border-slate-200 hover:border-slate-300"
       }`}
     >
@@ -106,13 +106,18 @@ export function DecisionCard({
             event.stopPropagation();
             onSelect(decision.key);
           }}
-          className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="text-left text-sm font-semibold text-slate-900 hover:text-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
         >
           {info.label}
         </button>
 
         <div className="flex items-center gap-2">
-          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.className}`}>
+          <span
+            key={`${decision.status}-${decision.confirmedBy ?? ""}`}
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.className} ${
+              decision.status === "confirmed" ? "unvague-stamp" : ""
+            }`}
+          >
             {badge.label}
           </span>
           {!decision.applies ? (
@@ -122,7 +127,7 @@ export function DecisionCard({
                 event.stopPropagation();
                 onInclude(decision.key, true);
               }}
-              className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+              className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
             >
               Include it
             </button>
@@ -173,7 +178,7 @@ export function DecisionCard({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={`Enter ${info.label.toLowerCase()}...`}
-                className="min-w-[180px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="min-w-[180px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
               />
               <button
                 type="submit"
@@ -203,7 +208,7 @@ export function DecisionCard({
               <button
                 type="button"
                 onClick={openEditor}
-                className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
               >
                 {isUserConfirmed ? "Edit your answer" : "I already know this"}
               </button>

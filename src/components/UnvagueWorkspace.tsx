@@ -1,6 +1,9 @@
 "use client";
 
-// Main front-page shell (B2) wired to useWorkspace (B1), B3-B12 components, KickoffGateCard, and right-side workspace tabs.
+// The working tool as a guided, five-step app: Message → Review → Questions →
+// Client reply → Brief & export. One step is shown at a time, each with a short
+// "what to do here" line and a Next button, so a first-time visitor always
+// knows where they are and what comes next.
 
 import { useState } from "react";
 import { clientMessage, kickoffGate } from "@/engine";
@@ -20,27 +23,59 @@ import { ReplyChangeLog, DeltaPill, scoreDelta } from "./ReplyChangeLog";
 import { ReplyPanel } from "./ReplyPanel";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
-import { VideoBlock } from "./VideoBlock";
 
-type WorkspaceTab = "review" | "brief" | "questions" | "reply";
+type Step = "message" | "review" | "questions" | "reply" | "brief";
+
+const STEP_ORDER: Step[] = ["message", "review", "questions", "reply", "brief"];
+
+const STEP_INFO: Record<Step, { label: string; title: string; help: string }> = {
+  message: {
+    label: "Message",
+    title: "The client's message",
+    help: "Paste one message from WhatsApp or email, or pick a sample. Then press Review.",
+  },
+  review: {
+    label: "Review",
+    title: "What the client actually said",
+    help: "Each of the 9 decisions is Confirmed, Unclear or Missing, with the client's exact words. Click a coloured phrase or a card to connect them.",
+  },
+  questions: {
+    label: "Questions",
+    title: "Questions to send the client",
+    help: "Only what is still open, most important first. Edit any question, then copy them as a WhatsApp message or an email.",
+  },
+  reply: {
+    label: "Client reply",
+    title: "Check the client's reply",
+    help: "Paste the client's answer. Each proposed update shows the quote it came from; nothing changes until you accept it.",
+  },
+  brief: {
+    label: "Brief & export",
+    title: "Your brief and kickoff checklist",
+    help: "Built only from confirmed details. Anything unsettled stays To be confirmed. Download the kickoff PDF when you are ready.",
+  },
+};
+
+const PRIMARY =
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-[#0b0b0c] px-5 text-sm font-semibold text-white transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:cursor-not-allowed disabled:opacity-40";
+const SECONDARY =
+  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-40";
 
 export function UnvagueWorkspace() {
   const [draftRequest, setDraftRequest] = useState<string>(cafeSample.request);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("review");
+  const [step, setStep] = useState<Step>("review");
   const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
   const [showAssumptionTrap, setShowAssumptionTrap] = useState<boolean>(false);
 
-  const hasUnsavedDraft =
-    draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
+  const hasUnsavedDraft = draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
 
   const {
     ws,
     loading,
     loadingAction,
     error,
-    fromSample,
     activeSampleId,
     isCafeSample,
     hideContacts,
@@ -61,25 +96,41 @@ export function UnvagueWorkspace() {
   } = useWorkspace({ hasUnsavedDraft });
 
   const selectedDecision =
-    selectedDecisionKey !== null
-      ? ws.decisions.find((decision) => decision.key === selectedDecisionKey) ?? null
-      : null;
+    selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
+  const alreadyReviewed = draftRequest.trim() === ws.analysis.request.trim();
+  const gate = kickoffGate(ws);
+  const lastRound = ws.changeLog.length > 0 ? ws.changeLog[ws.changeLog.length - 1] : null;
+  const stepIndex = STEP_ORDER.indexOf(step);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function resetSelection() {
     setSelectedDecisionKey(null);
     setSelectedFlag(null);
     setHighlightedQuestionId(null);
     setShowAssumptionTrap(false);
+  }
+
+  function goTo(next: Step) {
+    setStep(next);
+    setSelectedFlag(null);
+    window.setTimeout(() => {
+      document.getElementById("unvague-app")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (alreadyReviewed) {
+      goTo("review");
+      return;
+    }
+    resetSelection();
     await analyzeRequest(draftRequest);
+    goTo("review");
   }
 
   async function handleSelectSample(sampleId: string, sampleText: string) {
     setDraftRequest(sampleText);
-    setSelectedDecisionKey(null);
-    setSelectedFlag(null);
-    setHighlightedQuestionId(null);
-    setShowAssumptionTrap(false);
+    resetSelection();
     await loadSample(sampleId);
   }
 
@@ -87,82 +138,118 @@ export function UnvagueWorkspace() {
     setSelectedFlag(null);
     setHighlightedQuestionId(null);
     simulateReply();
-    setActiveTab("reply");
-  }
-
-  function handleSelectDecision(key: DecisionKey) {
-    setSelectedDecisionKey((prev) => (prev === key ? null : key));
+    setStep("reply");
   }
 
   function handleJumpToQuestion(questionId: string) {
-    setActiveTab("questions");
+    setStep("questions");
     setHighlightedQuestionId(questionId);
     window.setTimeout(() => {
-      const element = document.getElementById(`question-${questionId}`);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      document.getElementById(`question-${questionId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 50);
   }
 
-  const gate = kickoffGate(ws);
-  const lastRound = ws.changeLog.length > 0 ? ws.changeLog[ws.changeLog.length - 1] : null;
+  const badge: Record<Step, string | null> = {
+    message: null,
+    review: `${ws.readiness.confirmed}/${ws.readiness.total}`,
+    questions: ws.questions.length > 0 ? String(ws.questions.length) : null,
+    reply: ws.pendingReply.length > 0 ? `${ws.pendingReply.length} new` : ws.changeLog.length > 0 ? "done" : null,
+    brief: null,
+  };
 
-  const tabs: { id: WorkspaceTab; label: string }[] = [
-    { id: "review", label: "Review" },
-    { id: "brief", label: "Brief & checklist" },
-    { id: "questions", label: `Questions (${ws.questions.length})` },
-    {
-      id: "reply",
-      label: ws.pendingReply.length > 0 ? `Client reply (${ws.pendingReply.length})` : "Client reply",
-    },
-  ];
+  const next = STEP_ORDER[stepIndex + 1] as Step | undefined;
+  const prev = STEP_ORDER[stepIndex - 1] as Step | undefined;
+  const nextLabel: Record<Step, string> = {
+    message: "Review",
+    review: "See the questions",
+    questions: "I have the client's reply",
+    reply: "Brief & export",
+    brief: "",
+  };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-              Unvague
-            </h1>
-            <p className="mt-1 text-sm text-slate-600 sm:text-base">
-              Paste a client&apos;s message. See what they actually said, what they didn&apos;t, and what to ask next.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-            <div className="flex items-center gap-2">
-              {lastRound ? (
-                <span key={lastRound.round} title={`After client reply ${lastRound.round}`}>
-                  <DeltaPill delta={scoreDelta(lastRound)} />
-                </span>
-              ) : null}
-              <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
-            </div>
-            <ExportButtons ws={ws} />
+    <div className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-8">
+      <div
+        id="unvague-app"
+        className="scroll-mt-20 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]"
+      >
+        {/* App bar: steps + score */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
+          <nav aria-label="Steps" className="-mx-1 overflow-x-auto">
+            <ol className="flex min-w-max items-center gap-1 px-1">
+              {STEP_ORDER.map((s, i) => {
+                const active = s === step;
+                return (
+                  <li key={s} className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => goTo(s)}
+                      aria-current={active ? "step" : undefined}
+                      className={`flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
+                        active ? "bg-[#0b0b0c] text-white" : "text-black/60 hover:bg-black/[0.05] hover:text-black"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[11px] ${
+                          active ? "bg-[#ffe14d] text-[#0b0b0c]" : "bg-black/[0.07] text-black/60"
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      {STEP_INFO[s].label}
+                      {badge[s] ? (
+                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/40"}`}>{badge[s]}</span>
+                      ) : null}
+                    </button>
+                    {i < STEP_ORDER.length - 1 ? <span aria-hidden="true" className="mx-0.5 h-px w-3 bg-black/15" /> : null}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          <div className="flex items-center gap-2">
+            {lastRound ? (
+              <span key={lastRound.round} title={`After client reply ${lastRound.round}`} className="order-2">
+                <DeltaPill delta={scoreDelta(lastRound)} />
+              </span>
+            ) : null}
+            <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Step 1: Paste request + samples + demo video slot */}
-        <section aria-label="Paste a client request" className="grid gap-6 lg:grid-cols-3">
-          <form
-            onSubmit={handleSubmit}
-            aria-busy={loading}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2"
+        {/* Step heading */}
+        <div className="border-b border-black/5 px-5 pb-4 pt-6 sm:px-7">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/45">
+            Step {stepIndex + 1} of {STEP_ORDER.length}
+          </p>
+          <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0b0b0c] sm:text-3xl">{STEP_INFO[step].title}</h3>
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-black/60">{STEP_INFO[step].help}</p>
+        </div>
+
+        {error ? (
+          <div
+            role="alert"
+            className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:mx-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="client-request-input"
-                className="text-sm font-semibold text-slate-900"
-              >
-                Client message
-              </label>
+            <span>{error.message}</span>
+            <div className="flex items-center gap-3">
+              {error.retryable ? (
+                <button type="button" onClick={() => void retry()} className="font-semibold underline">
+                  Try again
+                </button>
+              ) : null}
+              <button type="button" onClick={clearError} className="text-red-700 underline">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        ) : null}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs text-slate-500">Try a sample:</span>
+        <div className="px-5 py-6 sm:px-7">
+          {step === "message" ? (
+            <form onSubmit={handleSubmit} aria-busy={loading} className="max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-black/50">Samples:</span>
                 {SAMPLES.map((sample) => {
                   const isActive = activeSampleId === sample.id;
                   return (
@@ -170,11 +257,9 @@ export function UnvagueWorkspace() {
                       key={sample.id}
                       type="button"
                       disabled={loading}
-                      onClick={() => handleSelectSample(sample.id, sample.request)}
-                      className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 ${
-                        isActive
-                          ? "border-indigo-300 bg-indigo-50 text-indigo-800"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      onClick={() => void handleSelectSample(sample.id, sample.request)}
+                      className={`min-h-9 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-50 ${
+                        isActive ? "bg-[#0b0b0c] text-white" : "bg-black/[0.05] text-black/70 hover:bg-black/[0.09]"
                       }`}
                     >
                       {sample.title}
@@ -182,186 +267,80 @@ export function UnvagueWorkspace() {
                   );
                 })}
               </div>
-            </div>
 
-            <textarea
-              id="client-request-input"
-              rows={4}
-              value={draftRequest}
-              onChange={(event) => setDraftRequest(event.target.value)}
-              placeholder="Paste an email or WhatsApp message from your client..."
-              className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-xs text-slate-500">
-                  Nothing is stored. Avoid pasting passwords or bank details.
-                </p>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+              <label htmlFor="client-request-input" className="mt-5 block text-sm font-semibold text-[#0b0b0c]">
+                Client message
+              </label>
+              <textarea
+                id="client-request-input"
+                rows={6}
+                value={draftRequest}
+                onChange={(event) => setDraftRequest(event.target.value)}
+                placeholder="Paste an email or WhatsApp message from your client…"
+                aria-describedby="client-request-help"
+                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/35 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+              />
+              <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/55">
+                <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-black/70">
                   <input
                     type="checkbox"
                     checked={hideContacts}
                     onChange={(event) => setHideContacts(event.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-black/30 accent-[#0b0b0c]"
                   />
                   Hide emails and phone numbers
                 </label>
               </div>
 
-              <div className="flex items-center gap-2">
-                {isCafeSample && !ws.analysis.reply ? (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={handleSimulateReply}
-                    className="rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
-                  >
-                    Simulate client reply
-                  </button>
-                ) : null}
+              {maskedCounts ? (
+                <p className="mt-3 text-xs text-emerald-700" role="status">
+                  Hid {maskedCounts.emails} email{maskedCounts.emails === 1 ? "" : "s"} and {maskedCounts.phones} phone number
+                  {maskedCounts.phones === 1 ? "" : "s"} before sending.
+                </p>
+              ) : null}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
-                >
-                  {loadingAction === "request" ? "Reading the request..." : "Review request"}
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button type="submit" disabled={loading || draftRequest.trim().length === 0} className={PRIMARY}>
+                  {loadingAction === "request" ? "Reading the message…" : alreadyReviewed ? "See the review →" : "Review this message →"}
                 </button>
+                {alreadyReviewed ? <span className="text-xs text-black/50">This message is already reviewed.</span> : null}
+              </div>
+            </form>
+          ) : null}
+
+          {step === "review" ? (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-20 lg:self-start">
+                <RequestPanel
+                  request={ws.analysis.request}
+                  reply={ws.analysis.reply}
+                  vagueFlags={ws.analysis.vagueFlags}
+                  selectedDecision={selectedDecision}
+                  selectedFlag={selectedFlag}
+                  onSelectFlag={setSelectedFlag}
+                  onJumpToQuestion={handleJumpToQuestion}
+                  decisions={ws.decisions}
+                  onSelectDecision={(key) => setSelectedDecisionKey(key)}
+                />
+                <KickoffGateCard gate={gate} onJumpToQuestion={handleJumpToQuestion} />
+                <CheckedByCodePanel decisions={ws.decisions} guardrailLog={ws.analysis.guardrailLog} />
+              </div>
+              <div className="lg:col-span-7">
+                <ReviewPanel
+                  decisions={ws.decisions}
+                  readiness={ws.readiness}
+                  selectedDecisionKey={selectedDecisionKey}
+                  onSelectDecision={(key) => setSelectedDecisionKey((p) => (p === key ? null : key))}
+                  onAnswer={answer}
+                  onInclude={include}
+                />
               </div>
             </div>
+          ) : null}
 
-            {maskedCounts ? (
-              <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                Hid {maskedCounts.emails} email{maskedCounts.emails === 1 ? "" : "s"} and{" "}
-                {maskedCounts.phones} phone number{maskedCounts.phones === 1 ? "" : "s"} before sending.
-              </p>
-            ) : null}
-
-            {fromSample ? (
-              <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                Showing the stored sample result.
-              </p>
-            ) : null}
-
-            {error ? (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
-              >
-                <span>{error.message}</span>
-                <div className="flex items-center gap-2">
-                  {error.retryable ? (
-                    <button
-                      type="button"
-                      onClick={() => void retry()}
-                      className="rounded border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
-                    >
-                      Try again
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={clearError}
-                    className="text-xs font-medium text-red-700 underline hover:text-red-900"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </form>
-
-          <VideoBlock />
-        </section>
-
-        {/* Two-column workspace: Request left (~40%), Review/Brief/Questions/Reply right (~60%) */}
-        <section
-          aria-label="Brief review workspace"
-          className="grid gap-6 lg:grid-cols-12"
-        >
-          <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-4 lg:self-start">
-            <RequestPanel
-              request={ws.analysis.request}
-              reply={ws.analysis.reply}
-              vagueFlags={ws.analysis.vagueFlags}
-              selectedDecision={selectedDecision}
-              selectedFlag={selectedFlag}
-              onSelectFlag={setSelectedFlag}
-              onJumpToQuestion={handleJumpToQuestion}
-            />
-            <KickoffGateCard gate={gate} onJumpToQuestion={handleJumpToQuestion} />
-          </div>
-
-          <div className="space-y-4 lg:col-span-7">
-            <div
-              role="tablist"
-              aria-label="Review sections"
-              className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2"
-            >
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-                      isActive
-                        ? "bg-slate-900 text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeTab === "review" ? (
-              <CheckedByCodePanel decisions={ws.decisions} guardrailLog={ws.analysis.guardrailLog} />
-            ) : null}
-
-            {activeTab === "review" ? (
-              <ReviewPanel
-                decisions={ws.decisions}
-                readiness={ws.readiness}
-                selectedDecisionKey={selectedDecisionKey}
-                onSelectDecision={handleSelectDecision}
-                onAnswer={answer}
-                onInclude={include}
-              />
-            ) : null}
-
-            {activeTab === "brief" ? (
-              <div className="space-y-6">
-                {isCafeSample ? (
-                  <AssumptionTrapToggle
-                    showTrap={showAssumptionTrap}
-                    onToggle={setShowAssumptionTrap}
-                  />
-                ) : null}
-
-                {!(isCafeSample && showAssumptionTrap) ? (
-                  <>
-                    <BriefEditor
-                      brief={ws.brief}
-                      scopeChanges={ws.analysis.scopeChanges}
-                      onAnswer={answer}
-                      onInclude={include}
-                    />
-                    <ChecklistEditor
-                      checklist={ws.checklist}
-                      onTick={tick}
-                    />
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-
-            {activeTab === "questions" ? (
+          {step === "questions" ? (
+            <div className="max-w-3xl">
               <QuestionsPanel
                 questions={ws.questions}
                 highlightedQuestionId={highlightedQuestionId}
@@ -369,9 +348,11 @@ export function UnvagueWorkspace() {
                 whatsappText={clientMessage(ws, "chat")}
                 emailText={clientMessage(ws, "email")}
               />
-            ) : null}
+            </div>
+          ) : null}
 
-            {activeTab === "reply" ? (
+          {step === "reply" ? (
+            <div className="max-w-3xl space-y-5">
               <ReplyPanel
                 pendingReply={ws.pendingReply}
                 hasReply={ws.analysis.reply !== null}
@@ -383,12 +364,57 @@ export function UnvagueWorkspace() {
                 onDecide={decide}
                 onApply={applyReply}
               />
-            ) : null}
+              <ReplyChangeLog changeLog={ws.changeLog} />
+            </div>
+          ) : null}
 
-            {activeTab === "reply" ? <ReplyChangeLog changeLog={ws.changeLog} /> : null}
+          {step === "brief" ? (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fafaf9] px-4 py-3 ring-1 ring-black/5">
+                <p className="text-sm text-black/70">
+                  <span className="font-semibold text-[#0b0b0c]">Kickoff gate:</span> {gate.headline}
+                </p>
+                <ExportButtons ws={ws} />
+              </div>
+              {isCafeSample ? <AssumptionTrapToggle showTrap={showAssumptionTrap} onToggle={setShowAssumptionTrap} /> : null}
+              {!(isCafeSample && showAssumptionTrap) ? (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <BriefEditor brief={ws.brief} scopeChanges={ws.analysis.scopeChanges} onAnswer={answer} onInclude={include} />
+                  <ChecklistEditor checklist={ws.checklist} onTick={tick} />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Step footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 bg-[#fafaf9] px-5 py-4 sm:px-7">
+          <div>
+            {prev ? (
+              <button type="button" onClick={() => goTo(prev)} className={SECONDARY}>
+                ← {STEP_INFO[prev].label}
+              </button>
+            ) : null}
           </div>
-        </section>
-      </main>
+          <div className="flex flex-wrap items-center gap-3">
+            {step === "questions" && isCafeSample && ws.analysis.reply === null ? (
+              <button type="button" onClick={handleSimulateReply} className={SECONDARY}>
+                Simulate the client&apos;s reply
+              </button>
+            ) : null}
+            {next && step !== "message" ? (
+              <button type="button" onClick={() => goTo(next)} className={PRIMARY}>
+                {nextLabel[step]} →
+              </button>
+            ) : null}
+            {step === "brief" ? (
+              <button type="button" onClick={() => goTo("message")} className={SECONDARY}>
+                Review another message
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

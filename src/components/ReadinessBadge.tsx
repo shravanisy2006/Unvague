@@ -59,33 +59,32 @@ export function ReadinessBadge({ readiness, decisions }: ReadinessBadgeProps) {
         aria-expanded={isOpen}
         aria-controls={popoverId}
         onClick={() => setPinnedOpen((prev) => !prev)}
-        className="group flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-left transition-colors hover:border-indigo-200 hover:bg-indigo-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        aria-label={`Brief readiness ${readiness.weighted} out of 100, ${readiness.confirmed} of ${readiness.total} decisions confirmed. Show score weights.`}
+        className="group flex items-center gap-3 rounded-full bg-white px-4 py-1.5 text-left ring-1 ring-black/10 transition-colors hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Brief Readiness
-          </span>
-          <span className="text-xs font-medium text-indigo-700 group-hover:underline">
-            Score weights
-          </span>
-        </div>
-
-        <div
+        <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.14em] text-black/50">
+          Brief
+          <br />
+          readiness
+        </span>
+        <span
           key={`${readiness.confirmed}-${readiness.total}-${readiness.weighted}`}
-          className="animate-score-pop text-base font-bold tabular-nums text-slate-950 sm:text-lg"
+          className="animate-score-pop font-display text-2xl font-extrabold tabular-nums tracking-tight text-[#0b0b0c]"
         >
-          {readiness.confirmed} / {readiness.total} decisions confirmed · {readiness.weighted} / 100
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
-        >
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-500 ease-out"
-            style={{ width: `${Math.min(100, Math.max(0, readiness.weighted))}%` }}
-          />
-        </div>
+          {readiness.weighted}
+          <span className="text-sm font-semibold text-black/40">/100</span>
+        </span>
+        <span className="hidden flex-col gap-1 sm:flex">
+          <span className="text-[11px] font-medium text-black/60">
+            {readiness.confirmed} of {readiness.total} confirmed
+          </span>
+          <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-black/10">
+            <span
+              className="block h-full rounded-full bg-[#0b0b0c] transition-all duration-500 ease-out"
+              style={{ width: `${Math.min(100, Math.max(0, readiness.weighted))}%` }}
+            />
+          </span>
+        </span>
       </button>
 
       {isOpen ? (

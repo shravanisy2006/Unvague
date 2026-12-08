@@ -42,7 +42,7 @@ export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePan
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+          className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
         >
           {open ? "Hide details" : "Show details"}
         </button>

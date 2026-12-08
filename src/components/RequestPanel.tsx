@@ -3,7 +3,7 @@
 // Renders the original request and client reply as sliced React spans (B4), highlighting quotes and underlining vague words.
 
 import { DECISION_BY_KEY } from "@/engine";
-import type { DecisionItem, Quote, TextSource, VagueFlag } from "@/lib/types";
+import type { DecisionItem, DecisionKey, Quote, TextSource, VagueFlag } from "@/lib/types";
 import { VagueWordPopover } from "./VagueWordPopover";
 
 interface RequestPanelProps {
@@ -14,6 +14,29 @@ interface RequestPanelProps {
   selectedFlag: VagueFlag | null;
   onSelectFlag: (flag: VagueFlag | null) => void;
   onJumpToQuestion: (questionId: string) => void;
+  decisions: DecisionItem[];
+  onSelectDecision: (key: DecisionKey) => void;
+}
+
+type StatusKind = "confirmed" | "unclear";
+
+interface StatusRange {
+  key: DecisionKey;
+  kind: StatusKind;
+  start: number;
+  end: number;
+}
+
+/** Every quote the client actually wrote, coloured by what it settled. */
+function statusRanges(decisions: DecisionItem[], source: TextSource, length: number): StatusRange[] {
+  const out: StatusRange[] = [];
+  for (const d of decisions) {
+    if (!d.applies || !d.quote || d.confirmedBy === "user") continue;
+    const kind: StatusKind | null = d.status === "confirmed" ? "confirmed" : d.status === "unclear" || d.status === "conflict" ? "unclear" : null;
+    const range = kind ? clampRange(d.quote, source, length) : null;
+    if (kind && range) out.push({ key: d.key, kind, ...range });
+  }
+  return out;
 }
 
 interface TextSlice {
@@ -22,6 +45,7 @@ interface TextSlice {
   text: string;
   quoteKind: "primary" | "conflict" | null;
   flag: VagueFlag | null;
+  status: StatusRange | null;
 }
 
 function isSameFlag(a: VagueFlag | null, b: VagueFlag | null): boolean {
@@ -42,6 +66,7 @@ function sliceAnnotatedText(
   flags: VagueFlag[],
   primaryQuote: Quote | null,
   conflictQuote: Quote | null,
+  statuses: StatusRange[],
 ): TextSlice[] {
   const length = text.length;
   if (length === 0) return [];
@@ -67,6 +92,10 @@ function sliceAnnotatedText(
     boundaries.add(conflict.end);
   }
   for (const item of sourceFlags) {
+    boundaries.add(item.start);
+    boundaries.add(item.end);
+  }
+  for (const item of statuses) {
     boundaries.add(item.start);
     boundaries.add(item.end);
   }
@@ -98,6 +127,11 @@ function sliceAnnotatedText(
       text: text.slice(start, end),
       quoteKind,
       flag: matchingFlag,
+      // "unclear" wins over "confirmed" where two quotes overlap
+      status:
+        statuses.find((item) => item.kind === "unclear" && start >= item.start && end <= item.end) ??
+        statuses.find((item) => start >= item.start && end <= item.end) ??
+        null,
     });
   }
 
@@ -112,7 +146,11 @@ function AnnotatedText({
   conflictQuote,
   selectedFlag,
   onSelectFlag,
+  decisions,
+  onSelectDecision,
 }: {
+  decisions: DecisionItem[];
+  onSelectDecision: (key: DecisionKey) => void;
   text: string;
   source: TextSource;
   flags: VagueFlag[];
@@ -121,17 +159,30 @@ function AnnotatedText({
   selectedFlag: VagueFlag | null;
   onSelectFlag: (flag: VagueFlag | null) => void;
 }) {
-  const slices = sliceAnnotatedText(text, source, flags, primaryQuote, conflictQuote);
+  const slices = sliceAnnotatedText(
+    text,
+    source,
+    flags,
+    primaryQuote,
+    conflictQuote,
+    statusRanges(decisions, source, text.length),
+  );
 
   return (
-    <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+    <p className="mt-3 whitespace-pre-wrap text-sm leading-[1.9] text-slate-800">
       {slices.map((slice) => {
+        const statusClass =
+          slice.status?.kind === "confirmed"
+            ? "bg-emerald-100/70 shadow-[inset_0_-2px_0_#10b981]"
+            : slice.status?.kind === "unclear"
+              ? "bg-amber-100/70"
+              : "";
         const quoteClass =
           slice.quoteKind === "primary"
-            ? "rounded-xs bg-indigo-100/90 px-0.5 text-slate-950"
+            ? "bg-[#0b0b0c] text-white"
             : slice.quoteKind === "conflict"
-              ? "rounded-xs bg-red-100/90 px-0.5 text-red-950"
-              : "";
+              ? "bg-red-100/90 text-red-950"
+              : statusClass;
 
         if (slice.flag) {
           const active = isSameFlag(slice.flag, selectedFlag);
@@ -147,7 +198,7 @@ function AnnotatedText({
               aria-pressed={active}
               onClick={() => onSelectFlag(active ? null : slice.flag)}
               title={`Vague word: "${slice.flag.term}". Click to inspect.`}
-              className={`inline cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-inherit leading-inherit transition-colors hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${quoteClass} ${underlineClass} ${activeClass}`}
+              className={`inline cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-inherit leading-inherit transition-colors hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${quoteClass} ${underlineClass} ${activeClass}`}
             >
               {slice.text}
             </button>
@@ -162,6 +213,21 @@ function AnnotatedText({
             >
               {slice.text}
             </mark>
+          );
+        }
+
+        if (slice.status) {
+          const label = DECISION_BY_KEY[slice.status.key].label;
+          return (
+            <button
+              key={`${source}-${slice.start}-${slice.end}`}
+              type="button"
+              onClick={() => onSelectDecision(slice.status!.key)}
+              title={`${slice.status.kind === "confirmed" ? "Confirmed" : "Unclear"}: ${label}. Click to open.`}
+              className={`inline cursor-pointer appearance-none border-0 p-0 text-left font-inherit leading-inherit text-slate-900 transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${quoteClass}`}
+            >
+              {slice.text}
+            </button>
           );
         }
 
@@ -183,7 +249,10 @@ export function RequestPanel({
   selectedFlag,
   onSelectFlag,
   onJumpToQuestion,
+  decisions,
+  onSelectDecision,
 }: RequestPanelProps) {
+  const missing = decisions.filter((d) => d.applies && d.status === "missing");
   const primaryQuote = selectedDecision?.quote ?? null;
   const conflictQuote = selectedDecision?.conflictQuote ?? null;
   const selectedLabel = selectedDecision ? DECISION_BY_KEY[selectedDecision.key].label : null;
@@ -200,8 +269,16 @@ export function RequestPanel({
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-3 rounded-xs bg-indigo-100 ring-1 ring-indigo-200" />
-            Selected quote
+            <span className="inline-block h-2.5 w-3 bg-emerald-100 shadow-[inset_0_-2px_0_#10b981]" />
+            Confirmed
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-3 bg-amber-100" />
+            Unclear
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-3 bg-[#0b0b0c]" />
+            Selected
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="underline decoration-amber-500 decoration-2 underline-offset-2">
@@ -245,7 +322,34 @@ export function RequestPanel({
         conflictQuote={conflictQuote}
         selectedFlag={selectedFlag}
         onSelectFlag={onSelectFlag}
+        decisions={decisions}
+        onSelectDecision={onSelectDecision}
       />
+
+      {missing.length > 0 ? (
+        <div className="mt-4 border-t border-dashed border-slate-200 pt-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Not mentioned at all ({missing.length})
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {missing.map((d) => (
+              <li key={d.key}>
+                <button
+                  type="button"
+                  onClick={() => onSelectDecision(d.key)}
+                  className="rounded-md border border-dashed border-red-300 bg-red-50/60 px-2 py-0.5 text-xs font-medium text-red-800 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
+                >
+                  {DECISION_BY_KEY[d.key].label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="mt-4 border-t border-dashed border-slate-200 pt-3 text-xs font-medium text-emerald-700">
+          Every decision is at least mentioned by the client.
+        </p>
+      )}
 
       {reply ? (
         <div className="mt-5 border-t border-slate-200 pt-4">
@@ -260,6 +364,8 @@ export function RequestPanel({
             conflictQuote={conflictQuote}
             selectedFlag={selectedFlag}
             onSelectFlag={onSelectFlag}
+            decisions={decisions}
+            onSelectDecision={onSelectDecision}
           />
         </div>
       ) : null}

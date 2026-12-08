@@ -53,7 +53,7 @@ export function ExportButtons({ ws }: ExportButtonsProps) {
           disabled={buildingPdf}
           title={pdfTooltip}
           onClick={() => void handleDownloadPdf()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-60"
         >
           {buildingPdf ? (
             <span
@@ -67,7 +67,7 @@ export function ExportButtons({ ws }: ExportButtonsProps) {
         <button
           type="button"
           onClick={() => void handleCopyMarkdown()}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
         >
           {copiedMd ? "Copied!" : "Copy as Markdown"}
         </button>

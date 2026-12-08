@@ -38,7 +38,7 @@ export function AssumptionTrapToggle({
             type="button"
             aria-pressed={!showTrap}
             onClick={() => onToggle(false)}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
               !showTrap
                 ? "bg-slate-900 text-white"
                 : "text-slate-700 hover:bg-slate-100"

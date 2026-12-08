@@ -93,7 +93,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
         <button
           type="button"
           onClick={() => void handleCopyBrief()}
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
         >
           {copied ? "Copied!" : "Copy brief"}
         </button>
@@ -119,7 +119,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                 <button
                   type="button"
                   onClick={() => onInclude(field.key, true)}
-                  className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                  className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
                 >
                   Include it
                 </button>
@@ -143,7 +143,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                   <button
                     type="button"
                     onClick={() => startEdit(field)}
-                    className="text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                    className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
                   >
                     {field.value ? "Edit" : "Fill in"}
                   </button>
@@ -164,7 +164,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder={`Enter ${field.label.toLowerCase()} (leave empty to reset)...`}
-                    className="min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
                   />
                   <button
                     type="submit"
