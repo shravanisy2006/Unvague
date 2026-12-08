@@ -16,6 +16,7 @@ import { BriefEditor } from "./BriefEditor";
 import { CheckedByCodePanel } from "./CheckedByCodePanel";
 import { ChecklistEditor } from "./ChecklistEditor";
 import { ExportButtons } from "./ExportButtons";
+import { FirstUseTip } from "./FirstUseTip";
 import { KickoffGateCard } from "./KickoffGateCard";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
@@ -23,6 +24,8 @@ import { ReplyChangeLog, DeltaPill, scoreDelta } from "./ReplyChangeLog";
 import { ReplyPanel } from "./ReplyPanel";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
+import { ReviewProgress } from "./ReviewProgress";
+import { TopQuestionsCard } from "./TopQuestionsCard";
 
 type Step = "message" | "review" | "questions" | "reply" | "brief";
 
@@ -288,6 +291,7 @@ export function UnvagueWorkspace() {
               </span>
             </div>
           ) : null}
+          {step !== "message" && loadingAction === "request" ? <ReviewProgress masked={hideContacts} /> : null}
         </div>
 
         {error ? (
@@ -369,13 +373,12 @@ export function UnvagueWorkspace() {
                   {loadingAction === "request" ? "Reading the message…" : alreadyReviewed ? "See the review →" : "Review this message →"}
                 </button>
                 {loadingAction === "request" ? (
-                  <span className="text-xs text-black/70" role="status">
-                    Reading it carefully. This usually takes 5 to 15 seconds.
-                  </span>
+                  <span className="text-xs text-black/70">Usually 5 to 15 seconds.</span>
                 ) : alreadyReviewed ? (
                   <span className="text-xs text-black/70">This message is already reviewed.</span>
                 ) : null}
               </div>
+              {loadingAction === "request" ? <ReviewProgress masked={hideContacts} /> : null}
             </form>
           ) : null}
 
@@ -396,7 +399,9 @@ export function UnvagueWorkspace() {
                 <KickoffGateCard gate={gate} onJumpToQuestion={handleJumpToQuestion} />
                 <CheckedByCodePanel decisions={ws.decisions} guardrailLog={ws.analysis.guardrailLog} />
               </div>
-              <div className="lg:col-span-7">
+              <div className="space-y-4 lg:col-span-7">
+                <FirstUseTip />
+                <TopQuestionsCard questions={ws.questions} onSeeAll={() => goTo("questions")} />
                 <ReviewPanel
                   decisions={ws.decisions}
                   readiness={ws.readiness}
