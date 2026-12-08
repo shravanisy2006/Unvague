@@ -379,6 +379,16 @@ describe("deadline questions", () => {
     expect(a.decisions.find((d) => d.key === "deadline")!.status).toBe("confirmed");
   });
 
+  it("still confirms a one-word deliverable such as 'website'", () => {
+    const request = "Need a website. Logo is ready.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deliverables", status: "confirmed", quote: "website", source: "request", note: "" }]),
+    );
+    expect(a.decisions.find((d) => d.key === "deliverables")!.status).toBe("confirmed");
+    expect(a.guardrailLog).toEqual([]);
+  });
+
   it("does not confirm anything from a one-word quote", () => {
     const request = "Content: we will send it. Logo needed.";
     const a = assembleAnalysis(

@@ -5,7 +5,7 @@
 //   3. a quote from a source the AI was not allowed to use is rejected
 //   4. "Confirmed" items that rest on a vague word become "Unclear"
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
-//   6. a one-word quote ("Content") is too thin to confirm anything
+//   6. a one-word quote ("Content") is too thin to confirm anything (except a deliverable: "website")
 //   7. a date next to an event ("webinar on 20 Feb") is not a confirmed deadline
 // Code can only LOWER confidence here, never raise it.
 
@@ -98,7 +98,8 @@ export function applyGuardrails(
       note = `${note} Contains vague wording (${vague.join(", ")}), so it still needs confirming.`.trim();
     }
 
-    if (status === "confirmed" && quote.text.trim().split(/\s+/).length < 2) {
+    // Deliverables are often one word and still clear ("website", "logo"), so they are exempt.
+    if (status === "confirmed" && key !== "deliverables" && quote.text.trim().split(/\s+/).length < 2) {
       events.push({
         key,
         kind: "quoteTooShort",

@@ -69,7 +69,7 @@ export function UnvagueWorkspace() {
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
   const [showAssumptionTrap, setShowAssumptionTrap] = useState<boolean>(false);
   // false while a stored, code-checked sample review is on screen; true after a live AI run
-  const [liveRun, setLiveRun] = useState<boolean>(false);
+  const [liveRunFlag, setLiveRun] = useState<boolean>(false);
 
   const hasUnsavedDraft = draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
 
@@ -78,6 +78,7 @@ export function UnvagueWorkspace() {
     loading,
     loadingAction,
     error,
+    fromSample,
     activeSampleId,
     isCafeSample,
     hideContacts,
@@ -96,6 +97,10 @@ export function UnvagueWorkspace() {
     retry,
     clearError,
   } = useWorkspace({ hasUnsavedDraft });
+
+  // When the AI fails on the café text, the server answers with the stored review
+  // (fromSample). That must still be labelled as stored, not as a live review.
+  const liveRun = liveRunFlag && !fromSample;
 
   const selectedDecision =
     selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
@@ -257,7 +262,9 @@ export function UnvagueWorkspace() {
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/75">
                   <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#e8cf4a]" />
-                  Stored example: a saved AI review, checked by the same code
+                  {fromSample
+                    ? "The live AI was busy, so this is the stored example (a saved AI review, checked by the same code)"
+                    : "Stored example: a saved AI review, checked by the same code"}
                 </span>
               )}
               <span className="flex flex-wrap gap-2 sm:ml-auto">

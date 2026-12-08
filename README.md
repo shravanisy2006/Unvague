@@ -193,6 +193,24 @@ All three samples work without an AI key, because they use stored reviews that p
 - With the system's "reduce motion" setting on, every animation is off.
 - Every button is a real `<button>`, form fields have labels, status updates use `aria-live`, and focus outlines are visible.
 
+## Development timeline
+
+From the git history (times in IST). Round 1 plan submitted on 4 Dec.
+
+| When | What happened | Who |
+| --- | --- | --- |
+| 6 Dec, 00:53 | Project set up: Next.js, shared data shape, samples, readiness score | Shravani |
+| 6 Dec, 01:27 | Engine: guardrails, Gemini client, reply pass, PDF export, first tests | Shravani |
+| 6 Dec, 12:01–15:02 | Real-request testing; constraint questions by kind of vague word; hedge words; contradiction rule; masking; relative dates; due date vs event date | Shravani |
+| 6 Dec, 18:15–18:39 | Evaluation runner with 10 labelled cases; first run found a false confirmation, fixed with the mixed-constraints rule | Shravani |
+| 6 Dec, 18:50–19:14 | Backup model on rate limits; AI timing logs; faster request format chosen from Vercel logs; no-guess proof log; WhatsApp/email formats | Shravani |
+| 6 Dec, 22:08 – 7 Dec, 16:25 | Screens built in six pull requests (B1–B13): workspace, readiness badge, request panel, review cards, brief, checklist, questions, reply panel, export, Assumption Trap, privacy toggle, health check | Manasvi (reviewed and merged by Shravani) |
+| 7 Dec, 11:08–18:52 | Kickoff gate; reply change log and score pill; Checked-by-code panel; README; keep-warm job | Shravani |
+| 7 Dec, 18:59 | Evaluation: 10 / 10 cases, 90 / 90 labels | Shravani |
+| 8 Dec, 16:10 | Redesign after feedback that the tool felt cluttered: guided 5-step tool, landing page, story | Shravani |
+| 8 Dec, 19:20–19:42 | Live site slow or failing when Gemini was overloaded: retry, backup model in parallel, instant stored samples | Shravani |
+| 8 Dec, 21:04–21:46 | Review feedback: event-date and one-word-quote rules; questions ranked by what blocks work; stored/live labels; security headers; animations that pause and stop; darker text; second evaluation (12 cases); specific questions with example options | Shravani |
+
 ## Team and contributions
 
 | Member | Built |
