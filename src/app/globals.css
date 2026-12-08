@@ -74,3 +74,21 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .unvague-stamp { animation: none; }
 }
+
+/* Logo: "vague" slowly goes out of focus while "unvague" gets highlighted, then back */
+@keyframes logo-vague {
+  0%, 12% { filter: blur(0); opacity: 1; }
+  42%, 78% { filter: blur(4px); opacity: 0.35; }
+  100% { filter: blur(0); opacity: 1; }
+}
+@keyframes logo-mark {
+  0%, 22% { transform: scaleX(0); }
+  48%, 78% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+.logo-vague { animation: logo-vague 5s ease-in-out infinite; }
+.logo-mark { animation: logo-mark 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .logo-vague { animation: none; filter: blur(2px); opacity: 0.45; }
+  .logo-mark { animation: none; transform: scaleX(1); }
+}

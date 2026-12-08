@@ -17,8 +17,21 @@ export function LandingNav() {
   return (
     <nav aria-label="Main" className="sticky top-0 z-40 border-b border-black/5 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
-        <a href="#top" className={`font-display text-xl font-bold tracking-tight ${INK}`}>
-          <span className="blur-breathe inline-block">un</span>vague
+        <a
+          href="#top"
+          aria-label="Unvague: vague to unvague"
+          className={`flex items-baseline gap-2 font-display text-xl font-bold tracking-tight ${INK}`}
+        >
+          <span aria-hidden="true" className="logo-vague inline-block text-black/70">
+            vague
+          </span>
+          <span aria-hidden="true" className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-black/40">
+            to
+          </span>
+          <span aria-hidden="true" className="relative inline-block">
+            <span className="relative z-10">unvague</span>
+            <span className="logo-mark absolute inset-x-[-0.12em] bottom-[0.06em] z-0 h-[0.45em] origin-left bg-[#ffe14d]" />
+          </span>
         </a>
         <div className="flex items-center gap-6">
           {links.map((l) => (
