@@ -173,10 +173,10 @@ export function TryItIntro() {
     <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-8">
       <p className={LABEL}>Try it · no sign-up</p>
       <h2 className={`mt-4 font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl ${INK}`}>
-        A real café request, already reviewed.
+        Start with a real café request.
       </h2>
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-black/70">
-        Follow the five steps below, or go to step 1 and paste your own client&apos;s message.
+        Press &ldquo;See the review&rdquo; to see it reviewed in five steps, or paste your own client&apos;s message.
       </p>
     </div>
   );
