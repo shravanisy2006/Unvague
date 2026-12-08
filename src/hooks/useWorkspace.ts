@@ -98,7 +98,6 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
   const simulateReply = useCallback(() => {
     if (!cafeSample.reply) return;
     setError(null);
-    setFromSample(true);
     lastFailedActionRef.current = null;
     setWs((prev) => setPendingReply(prev, cafeSample.reply!, sampleReplyUpdates));
   }, []);

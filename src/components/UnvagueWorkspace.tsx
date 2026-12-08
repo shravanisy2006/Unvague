@@ -266,7 +266,7 @@ export function UnvagueWorkspace() {
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/75">
                   <span aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-400" />
-                  {fromSample
+                  {liveRunFlag && fromSample
                     ? "The live AI was busy, so this is the stored example (a saved AI review, checked by the same code)"
                     : "Stored example: a saved AI review, checked by the same code"}
                 </span>
