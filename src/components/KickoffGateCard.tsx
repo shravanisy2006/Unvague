@@ -17,7 +17,7 @@ export function KickoffGateCard({ gate, onJumpToQuestion }: KickoffGateCardProps
   return (
     <div className={`rounded-xl border p-5 ${tone}`} aria-live="polite">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Kickoff gate</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Kickoff gate</h2>
         <span className="text-xs font-medium text-slate-600">
           {gate.settled} / {gate.total} must-haves settled
         </span>

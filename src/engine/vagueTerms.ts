@@ -48,6 +48,9 @@ export const VAGUE_TERMS: VagueTerm[] = [
   t("next Friday", TIME, "People disagree on which day \"next Friday\" means (this coming one or the one after). Confirm the calendar date.", "next\\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)"),
   t("next month", TIME, "Which date next month?"),
   t("end of the month", TIME, "Which month, and is it a hard deadline?"),
+  t("end of Q1", TIME, "Quarters end on different dates for different companies. Which calendar date?", "(end\\s+of\\s+)?q[1-4]\\b"),
+  t("this quarter", TIME, "Which date in the quarter?", "(this|next)\\s+quarter"),
+  t("jaldi", TIME, "Hindi for \"quickly\": no actual date.", "jaldi(\\s+se)?"),
   t("fast", TIME, "\"Fast\" could mean delivery speed or app speed; neither is measurable."),
   // Style and look
   t("modern", STYLE, "Means different things to different people; needs an example."),

@@ -267,7 +267,7 @@ export function RequestPanel({
         <h2 className="text-sm font-semibold text-slate-900">
           Original request
         </h2>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-3 bg-emerald-100 shadow-[inset_0_-2px_0_#10b981]" />
             Confirmed
@@ -309,7 +309,7 @@ export function RequestPanel({
           )}
         </p>
       ) : (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-slate-600">
           Click a decision on the right to highlight its quote, or click any underlined word to see why it is vague.
         </p>
       )}
@@ -328,7 +328,7 @@ export function RequestPanel({
 
       {missing.length > 0 ? (
         <div className="mt-4 border-t border-dashed border-slate-200 pt-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
             Not mentioned at all ({missing.length})
           </p>
           <ul className="mt-2 flex flex-wrap gap-1.5">

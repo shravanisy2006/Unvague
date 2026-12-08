@@ -17,7 +17,7 @@ export function ChecklistEditor({ checklist, onTick }: ChecklistEditorProps) {
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="border-b border-slate-100 pb-3">
         <h2 className="text-base font-semibold text-slate-900">Deliverables Checklist</h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-600">
           Track readiness across kickoff, build, and handoff.
         </p>
       </div>
@@ -29,7 +29,7 @@ export function ChecklistEditor({ checklist, onTick }: ChecklistEditorProps) {
 
           return (
             <div key={phase}>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                 {PHASE_LABEL[phase]}
               </h3>
               <ul className="mt-2 space-y-2">

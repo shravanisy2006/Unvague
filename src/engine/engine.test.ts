@@ -340,7 +340,52 @@ describe("deadline questions", () => {
       request,
       blankAi([{ key: "deadline", status: "unclear", quote: "on 14 Feb", source: "request", note: "" }]),
     );
-    expect(questionFor(a.decisions.find((d) => d.key === "deadline")!)).toContain("date of the event");
+    expect(questionFor(a.decisions.find((d) => d.key === "deadline")!)).toContain("date of the fest itself");
+  });
+
+  it("does not confirm an event date as the deadline, and asks which it is", () => {
+    const request = "Need a landing page for our webinar on 20 Feb.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deadline", status: "confirmed", quote: "webinar on 20 Feb", source: "request", note: "" }]),
+    );
+    const deadline = a.decisions.find((d) => d.key === "deadline")!;
+    expect(deadline.status).toBe("unclear");
+    expect(a.guardrailLog.map((e) => e.kind)).toContain("eventDate");
+    expect(questionFor(deadline)).toContain("date of the webinar itself");
+  });
+
+  it("asks for a date (not about an event) for 'jaldi se' and 'end of Q1'", () => {
+    for (const [request, quote] of [
+      ["Bhai website chahiye, jaldi se.", "jaldi se"],
+      ["We need the portal by end of Q1.", "by end of Q1"],
+    ]) {
+      const a = assembleAnalysis(request, blankAi([{ key: "deadline", status: "confirmed", quote, source: "request", note: "" }]));
+      const deadline = a.decisions.find((d) => d.key === "deadline")!;
+      expect(deadline.status).toBe("unclear");
+      const q = questionFor(deadline)!;
+      expect(q).toContain("specific date");
+      expect(q).not.toContain("event");
+    }
+  });
+
+  it("keeps a clearly stated due date confirmed even when an event is mentioned", () => {
+    const request = "We need it ready by 10 Feb for our webinar on 20 Feb.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "deadline", status: "confirmed", quote: "ready by 10 Feb", source: "request", note: "" }]),
+    );
+    expect(a.decisions.find((d) => d.key === "deadline")!.status).toBe("confirmed");
+  });
+
+  it("does not confirm anything from a one-word quote", () => {
+    const request = "Content: we will send it. Logo needed.";
+    const a = assembleAnalysis(
+      request,
+      blankAi([{ key: "contentOwner", status: "confirmed", quote: "Content", source: "request", note: "" }]),
+    );
+    expect(a.decisions.find((d) => d.key === "contentOwner")!.status).toBe("unclear");
+    expect(a.guardrailLog.map((e) => e.kind)).toContain("quoteTooShort");
   });
 
   it("still asks for a date when the deadline is vague", () => {
@@ -483,5 +528,14 @@ describe("stored sample reviews", () => {
     expect(by("features").applies).toBe(false);
     const salon = STORED_SAMPLE_REVIEWS["app-feature"];
     expect(salon.decisions.find((d) => d.key === "constraints")!.status).toBe("unclear");
+  });
+});
+
+describe("question ranking", () => {
+  it("puts the questions that block the start of work first", () => {
+    const qs = createWorkspace(sampleReview).questions.map((q) => q.decision);
+    const firstOther = qs.findIndex((k) => !["deliverables", "deadline", "contentOwner", "definitionOfDone"].includes(k));
+    const lastBlocking = Math.max(...qs.map((k, i) => (["deliverables", "deadline", "contentOwner", "definitionOfDone"].includes(k) ? i : -1)));
+    expect(lastBlocking).toBeLessThan(firstOther);
   });
 });

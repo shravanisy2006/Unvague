@@ -86,7 +86,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Editable Brief</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Filled only from confirmed details. Unresolved fields stay {TO_BE_CONFIRMED}.
           </p>
         </div>
@@ -111,7 +111,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                 className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm text-slate-400"
               >
                 <div>
-                  <span className="font-medium text-slate-500">{field.label}</span>
+                  <span className="font-medium text-slate-600">{field.label}</span>
                   <span className="ml-2 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                     Not applicable
                   </span>
@@ -175,7 +175,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                   <button
                     type="button"
                     onClick={() => setEditingKey(null)}
-                    className="text-xs font-medium text-slate-500 underline hover:text-slate-800"
+                    className="text-xs font-medium text-slate-600 underline hover:text-slate-800"
                   >
                     Cancel
                   </button>

@@ -18,6 +18,18 @@ const EVENT_LABEL: Record<GuardrailEvent["kind"], string> = {
   vagueDowngrade: "Vague word found, so Confirmed became Unclear",
   mixedConstraints: "Vague style or budget words nearby, so Confirmed became Unclear",
   vagueWordNotFound: "Suggested vague word is not in the text",
+  quoteTooShort: "A single word is not enough to confirm it, so Confirmed became Unclear",
+  eventDate: "That date is when an event happens, not when the work is due, so Confirmed became Unclear",
+};
+
+const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
+  quoteNotFound: "claim removed, the quote is not in the client's text",
+  wrongSource: "claim removed, the quote came from the wrong text",
+  vagueDowngrade: "lowered to Unclear, the quote contains a vague word",
+  mixedConstraints: "lowered to Unclear, a vague style or budget word is nearby",
+  vagueWordNotFound: "suggested vague word ignored, it is not in the text",
+  quoteTooShort: "lowered to Unclear, a single word is not enough",
+  eventDate: "lowered to Unclear, that is an event date, not a due date",
 };
 
 export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePanelProps) {
@@ -47,6 +59,22 @@ export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePan
           {open ? "Hide details" : "Show details"}
         </button>
       </div>
+
+      {blocked > 0 && !open ? (
+        <ul className="mt-3 space-y-1.5" aria-label="AI claims the code removed or lowered">
+          {guardrailLog.slice(0, 3).map((event, index) => (
+            <li key={`${event.kind}-${index}`} className="flex gap-2 text-xs text-slate-800">
+              <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+              <span>
+                <span className="font-semibold">{event.key ? DECISION_BY_KEY[event.key].label : "Vague word"}:</span>{" "}
+                {SHORT_LABEL[event.kind]}
+                {event.aiClaim ? <span className="text-slate-600"> (AI said &ldquo;{event.aiClaim}&rdquo;)</span> : null}
+              </span>
+            </li>
+          ))}
+          {blocked > 3 ? <li className="pl-3.5 text-xs text-slate-600">and {blocked - 3} more under Show details</li> : null}
+        </ul>
+      ) : null}
 
       {open ? (
         <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">

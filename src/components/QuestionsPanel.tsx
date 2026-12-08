@@ -3,7 +3,7 @@
 // Ranked client questions panel (B8) with inline editing, single-question copy, and Copy all.
 
 import { useState } from "react";
-import { DECISION_BY_KEY } from "@/engine";
+import { DECISION_BY_KEY, blocksStart } from "@/engine";
 import type { ClientQuestion } from "@/lib/types";
 
 interface QuestionsPanelProps {
@@ -77,7 +77,7 @@ export function QuestionsPanel({
           <h2 className="text-base font-semibold text-slate-900">
             Questions to send ({questions.length})
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Ranked by what blocks work most. Edit or copy into WhatsApp or email.
           </p>
         </div>
@@ -131,8 +131,17 @@ export function QuestionsPanel({
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-500">
+                  <span className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
                     Q{index + 1} &middot; {decisionLabel}
+                    {blocksStart(question.decision) ? (
+                      <span className="rounded-full bg-[#0b0b0c] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ffe14d]">
+                        Blocks the start
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                        Can wait
+                      </span>
+                    )}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -183,14 +192,14 @@ export function QuestionsPanel({
                           onEditQuestion(question.id, "");
                           setEditingId(null);
                         }}
-                        className="text-xs font-medium text-slate-500 underline hover:text-slate-800"
+                        className="text-xs font-medium text-slate-600 underline hover:text-slate-800"
                       >
                         Restore original
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="text-xs font-medium text-slate-500 underline hover:text-slate-800"
+                        className="text-xs font-medium text-slate-600 underline hover:text-slate-800"
                       >
                         Cancel
                       </button>

@@ -61,6 +61,9 @@ export const DecisionItemSchema = z.object({
   // false only for Pages or Features when they clearly don't fit the job
   // (e.g. a logo has no pages). Not counted in the score; no question asked.
   applies: z.boolean(),
+  // Deadline only: an event named next to the date ("webinar on 20 Feb"), which
+  // may be the day of the event rather than the day the work is due.
+  eventWord: z.string().nullable().optional(),
 });
 export type DecisionItem = z.infer<typeof DecisionItemSchema>;
 
@@ -100,7 +103,15 @@ export type ScopeChange = z.infer<typeof ScopeChangeSchema>;
 // ---------------------------------------------------------------------------
 export const GuardrailEventSchema = z.object({
   key: DecisionKeySchema.nullable(),
-  kind: z.enum(["quoteNotFound", "wrongSource", "vagueDowngrade", "mixedConstraints", "vagueWordNotFound"]),
+  kind: z.enum([
+    "quoteNotFound",
+    "wrongSource",
+    "vagueDowngrade",
+    "mixedConstraints",
+    "vagueWordNotFound",
+    "quoteTooShort",
+    "eventDate",
+  ]),
   aiClaim: z.string().nullable(), // what the AI said (its quote or word)
   message: z.string(), // plain-English explanation for the user
 });

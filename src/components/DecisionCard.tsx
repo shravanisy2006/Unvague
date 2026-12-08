@@ -198,7 +198,7 @@ export function DecisionCard({
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="text-xs font-medium text-slate-500 underline hover:text-slate-800"
+                className="text-xs font-medium text-slate-600 underline hover:text-slate-800"
               >
                 Cancel
               </button>
@@ -216,7 +216,7 @@ export function DecisionCard({
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="text-xs font-medium text-slate-500 underline hover:text-slate-800"
+                  className="text-xs font-medium text-slate-600 underline hover:text-slate-800"
                 >
                   Clear
                 </button>

@@ -44,7 +44,7 @@ export function ReplyChangeLog({ changeLog }: ReplyChangeLogProps) {
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="border-b border-slate-100 pb-3">
         <h2 className="text-base font-semibold text-slate-900">Reply change log</h2>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-600">
           Every change comes from the client&apos;s own words in the reply.
         </p>
       </div>

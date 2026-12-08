@@ -17,7 +17,7 @@ function Bubble({ from, children, time }: { from: "client" | "me"; children: Rea
       >
         {children}
         {time ? (
-          <span className={`ml-2 align-bottom font-mono text-[10px] ${client ? "text-black/35" : "text-white/45"}`}>{time}</span>
+          <span className={`ml-2 align-bottom font-mono text-[10px] ${client ? "text-black/50" : "text-white/45"}`}>{time}</span>
         ) : null}
       </div>
     </div>
@@ -43,7 +43,7 @@ function Chapter({
     <li className="relative grid gap-6 pb-24 pl-8 last:pb-0 md:grid-cols-[20rem_1fr] md:gap-12 md:pl-0">
       <span aria-hidden="true" className={`absolute left-[-5px] top-2 h-2.5 w-2.5 rounded-full md:left-[19.6rem] ${dot}`} />
       <Reveal>
-        <p className="font-mono text-xs uppercase tracking-[0.18em] text-black/45">{stamp}</p>
+        <p className="font-mono text-xs uppercase tracking-[0.18em] text-black/60">{stamp}</p>
         <h3 className={`mt-3 font-display text-3xl font-bold leading-[1.05] tracking-[-0.03em] md:pr-8 ${INK}`}>{title}</h3>
         {scene ? <div className="mt-5 md:pr-6">{scene}</div> : null}
       </Reveal>
@@ -66,11 +66,11 @@ export function StorySection() {
     <section id="story" className="scroll-mt-16 border-t border-black/10 bg-white">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
         <Reveal>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-black/50">A story you have lived</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-black/65">A story you have lived</p>
           <h2 className={`mt-5 max-w-4xl font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl ${INK}`}>
             One message. Two ways it can go.
           </h2>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-black/60">
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-black/70">
             Meera is a freelance web designer. Kabir runs a small café. This is the first message he sends her.
           </p>
           <div className="mt-8">
@@ -97,12 +97,12 @@ export function StorySection() {
             <Reveal delay={150}>
               <ul className="flex max-w-lg flex-wrap gap-2">
                 {GUESSES.map((g) => (
-                  <li key={g} className="rounded-full border border-dashed border-black/25 px-3 py-1.5 font-mono text-sm text-black/60">
+                  <li key={g} className="rounded-full border border-dashed border-black/25 px-3 py-1.5 font-mono text-sm text-black/70">
                     {g}
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 max-w-md text-base text-black/60">
+              <p className="mt-5 max-w-md text-base text-black/70">
                 It feels like a plan. <b className="text-[#0b0b0c]">Kabir never said any of it.</b>
               </p>
             </Reveal>
@@ -124,7 +124,7 @@ export function StorySection() {
 
           <Chapter scene={<SceneLens />} stamp="Rewind · Monday · 9:15 pm" title={<>Same message. <span className="bg-[#ffe14d] px-1">Through Unvague.</span></>} tone="good">
             <Reveal delay={100}>
-              <p className="max-w-md text-[17px] leading-[2] text-black/45">
+              <p className="max-w-md text-[17px] leading-[2] text-black/60">
                 Hi! Need a <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">modern</mark> website for my café. Keep it{" "}
                 <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">simple</mark>, just{" "}
                 <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">a few pages</mark>. Can you do it{" "}
@@ -133,16 +133,16 @@ export function StorySection() {
             </Reveal>
             <Reveal delay={300}>
               <div className="mt-6 flex max-w-md items-center justify-between border-y border-black/10 py-3">
-                <span className="font-mono text-xs uppercase tracking-[0.14em] text-black/50">Kickoff gate</span>
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-black/65">Kickoff gate</span>
                 <span className="font-mono text-sm font-semibold text-[#e5484d]">Not ready · 2 blockers</span>
               </div>
             </Reveal>
             <Reveal delay={450}>
-              <p className="mt-6 font-mono text-xs uppercase tracking-[0.14em] text-black/50">Meera sends 4 questions</p>
+              <p className="mt-6 font-mono text-xs uppercase tracking-[0.14em] text-black/65">Meera sends 4 questions</p>
               <ol className="mt-3 max-w-md space-y-2">
                 {QUESTIONS.map((q, i) => (
                   <li key={q} className="flex gap-3 text-[15px] leading-snug text-[#0b0b0c]">
-                    <span className="font-mono text-xs text-black/40">{i + 1}.</span>
+                    <span className="font-mono text-xs text-black/55">{i + 1}.</span>
                     {q}
                   </li>
                 ))}
@@ -160,7 +160,7 @@ export function StorySection() {
             <Reveal delay={350}>
               <div className="mt-6 flex max-w-md items-end justify-between">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-black/50">Brief readiness</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-black/65">Brief readiness</p>
                   <p className={`font-display text-6xl font-extrabold tracking-[-0.04em] ${INK}`}>
                     <span className="text-black/25 line-through decoration-2">23</span> 72
                   </p>
@@ -173,12 +173,12 @@ export function StorySection() {
           <Chapter scene={<SceneKickoff />} stamp="Tuesday · 9:00 am" title="Work starts. Nobody guessed." tone="good">
             <Reveal delay={150}>
               <ul className="max-w-md space-y-2 font-mono text-sm">
-                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/50">Deadline</span><span>15 January</span></li>
-                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/50">Pages</span><span>Home, Menu, About, Contact</span></li>
-                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/50">Ordering</span><span>Not now</span></li>
-                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/50">Style</span><span className="text-[#e5484d]">To be confirmed</span></li>
+                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/65">Deadline</span><span>15 January</span></li>
+                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/65">Pages</span><span>Home, Menu, About, Contact</span></li>
+                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/65">Ordering</span><span>Not now</span></li>
+                <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/65">Style</span><span className="text-[#e5484d]">To be confirmed</span></li>
               </ul>
-              <p className="mt-5 max-w-md text-base text-black/60">
+              <p className="mt-5 max-w-md text-base text-black/70">
                 Even the one thing still vague is written down as vague. Meera downloads the kickoff PDF, and Kabir signs off on
                 exactly what he said.
               </p>

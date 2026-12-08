@@ -24,7 +24,7 @@ export function AssumptionTrapToggle({
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
             Demo comparison
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Compare Unvague&apos;s evidence-only brief with what a typical guessing AI invents.
           </p>
         </div>

@@ -68,6 +68,8 @@ export function UnvagueWorkspace() {
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
   const [showAssumptionTrap, setShowAssumptionTrap] = useState<boolean>(false);
+  // false while a stored, code-checked sample review is on screen; true after a live AI run
+  const [liveRun, setLiveRun] = useState<boolean>(false);
 
   const hasUnsavedDraft = draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
 
@@ -125,13 +127,29 @@ export function UnvagueWorkspace() {
     }
     resetSelection();
     const ok = await analyzeRequest(draftRequest);
-    if (ok) goTo("review"); // on failure, stay here so the error shows next to the message
+    if (ok) {
+      setLiveRun(true);
+      goTo("review"); // on failure, stay here so the error shows next to the message
+    }
   }
 
   async function handleSelectSample(sampleId: string, sampleText: string) {
     setDraftRequest(sampleText);
     resetSelection();
+    setLiveRun(false);
     await loadSample(sampleId);
+  }
+
+  async function handleRunLive() {
+    resetSelection();
+    const ok = await analyzeRequest(ws.analysis.request);
+    if (ok) setLiveRun(true);
+  }
+
+  function handlePasteOwn() {
+    setDraftRequest("");
+    goTo("message");
+    window.setTimeout(() => document.getElementById("client-request-input")?.focus(), 350);
   }
 
   async function handleRetry() {
@@ -191,19 +209,19 @@ export function UnvagueWorkspace() {
                       onClick={() => goTo(s)}
                       aria-current={active ? "step" : undefined}
                       className={`flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
-                        active ? "bg-[#0b0b0c] text-white" : "text-black/60 hover:bg-black/[0.05] hover:text-black"
+                        active ? "bg-[#0b0b0c] text-white" : "text-black/70 hover:bg-black/[0.05] hover:text-black"
                       }`}
                     >
                       <span
                         className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[11px] ${
-                          active ? "bg-[#ffe14d] text-[#0b0b0c]" : "bg-black/[0.07] text-black/60"
+                          active ? "bg-[#ffe14d] text-[#0b0b0c]" : "bg-black/[0.07] text-black/70"
                         }`}
                       >
                         {i + 1}
                       </span>
                       {STEP_INFO[s].label}
                       {badge[s] ? (
-                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/40"}`}>{badge[s]}</span>
+                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/55"}`}>{badge[s]}</span>
                       ) : null}
                     </button>
                     {i < STEP_ORDER.length - 1 ? <span aria-hidden="true" className="mx-0.5 h-px w-3 bg-black/15" /> : null}
@@ -224,11 +242,45 @@ export function UnvagueWorkspace() {
 
         {/* Step heading */}
         <div className="border-b border-black/5 px-5 pb-4 pt-6 sm:px-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/45">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/60">
             Step {stepIndex + 1} of {STEP_ORDER.length}
           </p>
           <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0b0b0c] sm:text-3xl">{STEP_INFO[step].title}</h3>
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-black/60">{STEP_INFO[step].help}</p>
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-black/70">{STEP_INFO[step].help}</p>
+          {step !== "message" ? (
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-[#fafaf9] px-3.5 py-2.5 ring-1 ring-black/5">
+              {liveRun ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Live AI review, checked by code
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/75">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#e8cf4a]" />
+                  Stored example: a saved AI review, checked by the same code
+                </span>
+              )}
+              <span className="flex flex-wrap gap-2 sm:ml-auto">
+                {!liveRun ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleRunLive()}
+                    disabled={loading}
+                    className="min-h-9 rounded-full px-3.5 text-xs font-semibold text-[#0b0b0c] ring-1 ring-black/20 transition-colors hover:bg-white disabled:opacity-50"
+                  >
+                    {loadingAction === "request" ? "Running live…" : "Run it live with the AI"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={handlePasteOwn}
+                  className="min-h-9 rounded-full bg-[#0b0b0c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-black/80"
+                >
+                  Paste your own message →
+                </button>
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {error ? (
@@ -254,7 +306,7 @@ export function UnvagueWorkspace() {
           {step === "message" ? (
             <form onSubmit={handleSubmit} aria-busy={loading} className="max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-black/50">Samples:</span>
+                <span className="text-xs font-medium text-black/65">Samples:</span>
                 {SAMPLES.map((sample) => {
                   const isActive = activeSampleId === sample.id;
                   return (
@@ -283,9 +335,9 @@ export function UnvagueWorkspace() {
                 onChange={(event) => setDraftRequest(event.target.value)}
                 placeholder="Paste an email or WhatsApp message from your client…"
                 aria-describedby="client-request-help"
-                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/35 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
               />
-              <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/55">
+              <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/65">
                 <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
                 <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-black/70">
                   <input
@@ -310,11 +362,11 @@ export function UnvagueWorkspace() {
                   {loadingAction === "request" ? "Reading the message…" : alreadyReviewed ? "See the review →" : "Review this message →"}
                 </button>
                 {loadingAction === "request" ? (
-                  <span className="text-xs text-black/55" role="status">
+                  <span className="text-xs text-black/65" role="status">
                     Reading it carefully. This usually takes 5 to 15 seconds.
                   </span>
                 ) : alreadyReviewed ? (
-                  <span className="text-xs text-black/50">This message is already reviewed.</span>
+                  <span className="text-xs text-black/65">This message is already reviewed.</span>
                 ) : null}
               </div>
             </form>

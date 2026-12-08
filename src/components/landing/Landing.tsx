@@ -25,7 +25,7 @@ export function LandingNav() {
           <span aria-hidden="true" className="logo-vague inline-block text-black/70">
             vague
           </span>
-          <span aria-hidden="true" className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-black/40">
+          <span aria-hidden="true" className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-black/55">
             to
           </span>
           <span aria-hidden="true" className="relative inline-block">
@@ -174,7 +174,7 @@ export function TryItIntro() {
       <h2 className={`mt-4 font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl ${INK}`}>
         A real café request, already reviewed.
       </h2>
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-black/60">
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-black/70">
         Follow the five steps below, or go to step 1 and paste your own client&apos;s message.
       </p>
     </div>
@@ -197,7 +197,7 @@ export function SiteFooter() {
         </p>
       </div>
       <FooterWordmark />
-      <p className="-mt-6 pb-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-black/40">
+      <p className="-mt-6 pb-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-black/55">
         Move the lens. Vague things come into focus.
       </p>
     </footer>

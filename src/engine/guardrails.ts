@@ -5,11 +5,14 @@
 //   3. a quote from a source the AI was not allowed to use is rejected
 //   4. "Confirmed" items that rest on a vague word become "Unclear"
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
+//   6. a one-word quote ("Content") is too thin to confirm anything
+//   7. a date next to an event ("webinar on 20 Feb") is not a confirmed deadline
 // Code can only LOWER confidence here, never raise it.
 
 import { DECISION_KEYS, type AiOutput, type DecisionItem, type GuardrailEvent, type TextSource } from "@/lib/types";
 import { DECISION_BY_KEY } from "@/lib/decisions";
 import { verifyQuote } from "./verifyQuotes";
+import { eventWordNear } from "./eventDates";
 import { matchVagueTermsOfKinds, vagueTermsFor } from "./vagueTerms";
 
 export interface SourceTexts {
@@ -95,6 +98,29 @@ export function applyGuardrails(
       note = `${note} Contains vague wording (${vague.join(", ")}), so it still needs confirming.`.trim();
     }
 
+    if (status === "confirmed" && quote.text.trim().split(/\s+/).length < 2) {
+      events.push({
+        key,
+        kind: "quoteTooShort",
+        aiClaim: quote.text,
+        message: `The AI marked ${label} as confirmed from the single word "${quote.text}". One word is not enough to settle it, so it is Unclear.`,
+      });
+      status = "unclear";
+      note = `Only the word "${quote.text}" backs this up, so it still needs confirming.`;
+    }
+
+    const eventWord = key === "deadline" ? eventWordNear(sourceText, quote.start, quote.end) : null;
+    if (eventWord && status === "confirmed") {
+      events.push({
+        key,
+        kind: "eventDate",
+        aiClaim: quote.text,
+        message: `The AI marked the deadline as confirmed from "${quote.text}", but that is when the ${eventWord} happens, not necessarily when the work is due. It is Unclear.`,
+      });
+      status = "unclear";
+      note = `"${quote.text}" is the ${eventWord} date; when the work must be ready is not said.`;
+    }
+
     return {
       ...base,
       status,
@@ -102,6 +128,7 @@ export function applyGuardrails(
       quote,
       note,
       vagueTerms: vague,
+      eventWord,
     };
   });
 }

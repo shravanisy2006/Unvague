@@ -353,13 +353,13 @@ export function Cast() {
         <svg viewBox="70 30 60 110" className="h-36 w-auto" role="img" aria-label="Meera, a freelance web designer">
           <Meera x={100} arms="down" />
         </svg>
-        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/55">Meera · freelancer</figcaption>
+        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/65">Meera · freelancer</figcaption>
       </figure>
       <figure className="flex flex-col items-center">
         <svg viewBox="70 20 60 120" className="h-36 w-auto" role="img" aria-label="Kabir, who runs a café; his head is a coffee cup">
           <Kabir x={100} arms="down" motion={motion} />
         </svg>
-        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/55">Kabir · café owner</figcaption>
+        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/65">Kabir · café owner</figcaption>
       </figure>
     </div>
   );

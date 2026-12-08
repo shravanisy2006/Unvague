@@ -6,8 +6,8 @@ import { DECISION_BY_KEY, DECISIONS } from "@/lib/decisions";
 import type { ClientQuestion, DecisionItem, DecisionKey } from "@/lib/types";
 import { vagueKindOf, type VagueKind } from "./vagueTerms";
 
-const DEADLINE_DATE_QUESTION =
-  'You mentioned "{quote}". Is that the date you need the finished work by, or the date of the event itself? When should we deliver?';
+const EVENT_DATE_QUESTION =
+  'You mentioned "{quote}". Is that the date of the {event} itself, or the date you need the finished work by? When should we deliver?';
 
 // For Constraints, the right question depends on what kind of word is vague.
 const CONSTRAINT_QUESTION: Partial<Record<VagueKind, string>> = {
@@ -18,6 +18,10 @@ const CONSTRAINT_QUESTION: Partial<Record<VagueKind, string>> = {
 export const MAX_QUESTIONS = 7;
 
 export const questionId = (key: DecisionKey) => `q-${key}`;
+
+/** The four must-haves before work can start (same as the Kickoff gate). */
+const BLOCKING: DecisionKey[] = ["deliverables", "deadline", "contentOwner", "definitionOfDone"];
+export const blocksStart = (key: DecisionKey): boolean => BLOCKING.includes(key);
 
 function shorten(text: string, max = 60): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -36,12 +40,9 @@ export function questionFor(d: DecisionItem): string | null {
     // A constraint that talks about money always gets the budget question.
     const mentionsMoney = /budget|₹|\brs\.?\b|rupee|\binr\b|\$|\d/i.test(d.quote.text);
     const kind = mentionsMoney ? "money" : d.vagueTerms.length ? vagueKindOf(d.vagueTerms[0]) : null;
-    // A real date that is still unclear is usually an event date, not the due date.
-    const datedButUnclear = d.key === "deadline" && d.vagueTerms.length === 0;
-    const template =
-      (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) ||
-      (datedButUnclear && DEADLINE_DATE_QUESTION) ||
-      info.askUnclear;
+    // A date next to an event ("webinar on 20 Feb") may be the event, not the due date.
+    const eventDate = d.key === "deadline" && d.eventWord ? EVENT_DATE_QUESTION.replace("{event}", d.eventWord) : null;
+    const template = (d.key === "constraints" && kind && CONSTRAINT_QUESTION[kind]) || eventDate || info.askUnclear;
     return template.replace("{quote}", shorten(d.quote.text));
   }
   return info.askMissing;
@@ -57,7 +58,12 @@ export function buildQuestions(decisions: DecisionItem[]): ClientQuestion[] {
   const byKey = new Map(decisions.map((d) => [d.key, d]));
   const usedQuotes = new Set<string>();
   const all: { q: ClientQuestion; mentioned: boolean }[] = [];
-  for (const info of [...DECISIONS].sort((a, b) => a.questionOrder - b.questionOrder)) {
+  // Questions that block the start of work (the Kickoff gate's must-haves) come
+  // first, then the rest, each group in the usual priority order.
+  const ranked = [...DECISIONS].sort(
+    (a, b) => Number(!blocksStart(a.key)) - Number(!blocksStart(b.key)) || a.questionOrder - b.questionOrder,
+  );
+  for (const info of ranked) {
     const d = byKey.get(info.key);
     if (!d) continue;
     const text = questionFor(d);
@@ -65,7 +71,10 @@ export function buildQuestions(decisions: DecisionItem[]): ClientQuestion[] {
     const quoteKey = d.quote ? `${d.quote.source}:${d.quote.start}:${d.quote.end}` : null;
     if (quoteKey && usedQuotes.has(quoteKey)) continue;
     if (quoteKey) usedQuotes.add(quoteKey);
-    all.push({ q: { id: questionId(info.key), decision: info.key, text }, mentioned: d.quote !== null });
+    all.push({
+      q: { id: questionId(info.key), decision: info.key, text },
+      mentioned: d.quote !== null || blocksStart(info.key),
+    });
   }
   while (all.length > MAX_QUESTIONS) {
     let drop = -1;
