@@ -38,17 +38,39 @@ export function FooterWordmark() {
       ring.style.transform = `translate(${x - r}px, ${y - r}px)`;
     };
 
+    let visible = false;
+    let lastDrift = 0;
+    const observer =
+      "IntersectionObserver" in window
+        ? new IntersectionObserver((entries) => {
+            const now = entries.some((e) => e.isIntersecting);
+            if (now && !visible) {
+              start = performance.now();
+              frame = window.requestAnimationFrame(drift);
+            }
+            if (!now) window.cancelAnimationFrame(frame);
+            visible = now;
+          })
+        : null;
+
     const drift = (now: number) => {
-      if (!pointerInside) {
+      // About 30 frames a second is smooth enough for a slow drift and halves the work.
+      if (!pointerInside && now - start > 10_000) return; // rest after 10 s; the mouse still moves it
+      if (!pointerInside && now - lastDrift > 33) {
+        lastDrift = now;
         const { width, height } = box.getBoundingClientRect();
         const t = (now - start) / 1000;
         const x = width / 2 + Math.sin(t * 0.55) * width * 0.38;
         const y = height * 0.55 + Math.sin(t * 1.1) * height * 0.12;
         place(x, y);
       }
-      frame = window.requestAnimationFrame(drift);
+      if (visible) frame = window.requestAnimationFrame(drift);
     };
-    frame = window.requestAnimationFrame(drift);
+    if (observer) observer.observe(box);
+    else {
+      visible = true;
+      frame = window.requestAnimationFrame(drift);
+    }
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -59,10 +81,13 @@ export function FooterWordmark() {
     const onLeave = () => {
       pointerInside = false;
       start = performance.now();
+      window.cancelAnimationFrame(frame);
+      if (visible) frame = window.requestAnimationFrame(drift);
     };
     box.addEventListener("pointermove", onMove);
     box.addEventListener("pointerleave", onLeave);
     return () => {
+      observer?.disconnect();
       window.cancelAnimationFrame(frame);
       box.removeEventListener("pointermove", onMove);
       box.removeEventListener("pointerleave", onLeave);

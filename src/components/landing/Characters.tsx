@@ -5,12 +5,15 @@
 // highlighter yellow for "Unvague" moments and red for trouble. Animations are
 // SVG <animate> elements, left out entirely when the visitor prefers reduced motion.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useInView } from "./useInView";
 
 const INK = "#0b0b0c";
 const YELLOW = "#ffe14d";
 const RED = "#e5484d";
 const G = 132; // ground line
+// Each little animation plays a few times and then rests, to spare phone batteries.
+const LOOPS = "5";
 
 const line = {
   stroke: INK,
@@ -90,8 +93,8 @@ function Kabir({
     <path {...line} strokeWidth={1.6} stroke={INK} opacity={0.5} d={`M${x + dx} ${G - 94} q-3 -4 0 -8 q3 -4 0 -8`}>
       {motion ? (
         <>
-          <animateTransform attributeName="transform" type="translate" values="0 2; 0 -3; 0 2" dur="2.4s" begin={delay} repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0;0.6;0" dur="2.4s" begin={delay} repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values="0 2; 0 -3; 0 2" dur="2.4s" begin={delay} repeatCount={LOOPS} />
+          <animate attributeName="opacity" values="0;0.6;0" dur="2.4s" begin={delay} repeatCount={LOOPS} />
         </>
       ) : null}
     </path>
@@ -132,11 +135,24 @@ function Desk({ x }: { x: number }) {
   );
 }
 
+/** SVG whose <animate> elements run only while it is on screen. */
+function PausableSvg(props: React.SVGProps<SVGSVGElement>) {
+  const ref = useRef<SVGSVGElement>(null);
+  const inView = useInView(ref);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof svg.pauseAnimations !== "function") return;
+    if (inView) svg.unpauseAnimations();
+    else svg.pauseAnimations();
+  }, [inView]);
+  return <svg ref={ref} {...props} />;
+}
+
 function Scene({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <svg viewBox="0 6 240 134" role="img" aria-label={label} className="h-auto w-full max-w-[20rem]">
+    <PausableSvg viewBox="0 6 240 134" role="img" aria-label={label} className="h-auto w-full max-w-[20rem]">
       {children}
-    </svg>
+    </PausableSvg>
   );
 }
 
@@ -157,8 +173,8 @@ export function SceneMessage() {
         <circle cx={81} cy={39} r={1.4} fill={INK} />
         {motion ? (
           <>
-            <animateTransform attributeName="transform" type="translate" values="0 0; 92 4; 92 4" keyTimes="0;0.6;1" dur="3s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.75;1" dur="3s" repeatCount="indefinite" />
+            <animateTransform attributeName="transform" type="translate" values="0 0; 92 4; 92 4" keyTimes="0;0.6;1" dur="3s" repeatCount={LOOPS} />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.75;1" dur="3s" repeatCount={LOOPS} />
           </>
         ) : null}
       </g>
@@ -173,9 +189,7 @@ export function SceneHeard() {
     <Scene label="Meera imagines a plan in a blurry thought cloud">
       <defs>
         <filter id="unvague-blur">
-          <feGaussianBlur stdDeviation="1.6">
-            {motion ? <animate attributeName="stdDeviation" values="0.3;2.4;0.3" dur="3.6s" repeatCount="indefinite" /> : null}
-          </feGaussianBlur>
+          <feGaussianBlur stdDeviation="1.8" />
         </filter>
       </defs>
       <Ground />
@@ -183,7 +197,9 @@ export function SceneHeard() {
       <Meera x={108} arms="type" mood="smile" />
       <circle cx={92} cy={46} r={2.5} {...line} strokeWidth={1.6} />
       <circle cx={84} cy={36} r={3.5} {...line} strokeWidth={1.6} />
+      {/* The blur stays fixed (animating a blur is heavy on phones); the cloud just fades in and out. */}
       <g filter="url(#unvague-blur)">
+        {motion ? <animate attributeName="opacity" values="1;0.45;1" dur="3.6s" repeatCount={LOOPS} /> : null}
         <path
           {...line}
           strokeWidth={1.8}
@@ -219,7 +235,7 @@ export function SceneTrouble() {
               values="0;0;1;1;0"
               keyTimes={`0;${(i * 0.12).toFixed(2)};${(i * 0.12 + 0.06).toFixed(2)};0.92;1`}
               dur="4s"
-              repeatCount="indefinite"
+              repeatCount={LOOPS}
             />
           ) : null}
         </rect>
@@ -266,7 +282,7 @@ export function SceneLens() {
         </filter>
         <clipPath id="unvague-lens-clip">
           <circle cx={60} cy={30} r={19}>
-            {motion ? <animate attributeName="cx" values="40;200;40" dur="5s" repeatCount="indefinite" /> : null}
+            {motion ? <animate attributeName="cx" values="40;200;40" dur="5s" repeatCount={LOOPS} /> : null}
           </circle>
         </clipPath>
       </defs>
@@ -280,7 +296,7 @@ export function SceneLens() {
       <g>
         <circle cx={60} cy={30} r={19} {...line} strokeWidth={2.8} />
         <path {...line} strokeWidth={3.4} d="M73 44 L84 58" />
-        {motion ? <animateTransform attributeName="transform" type="translate" values="-20 0;140 0;-20 0" dur="5s" repeatCount="indefinite" /> : null}
+        {motion ? <animateTransform attributeName="transform" type="translate" values="-20 0;140 0;-20 0" dur="5s" repeatCount={LOOPS} /> : null}
       </g>
       <Ground />
       <Meera x={120} arms="lens" mood="smile" />
@@ -298,7 +314,7 @@ export function SceneAnswer() {
       <Kabir x={50} arms="thumb" mood="smile" motion={motion} />
       <rect x={120} y={52} width={100} height={10} rx={5} fill="#f1f1ef" stroke={INK} strokeWidth={1.4} />
       <rect x={120} y={52} width={72} height={10} rx={5} fill={INK}>
-        {motion ? <animate attributeName="width" values="23;23;72;72" keyTimes="0;0.25;0.6;1" dur="4s" repeatCount="indefinite" /> : null}
+        {motion ? <animate attributeName="width" values="23;23;72;72" keyTimes="0;0.25;0.6;1" dur="4s" repeatCount={LOOPS} /> : null}
       </rect>
       <text x={120} y={44} fontSize={9} fontFamily="ui-monospace, monospace" fill={INK} opacity={0.55}>
         READINESS
@@ -308,7 +324,7 @@ export function SceneAnswer() {
         <text x={194} y={86.5} fontSize={10} fontWeight={700} textAnchor="middle" fontFamily="ui-monospace, monospace" fill={INK}>
           +49
         </text>
-        {motion ? <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.55;0.65;1" dur="4s" repeatCount="indefinite" /> : null}
+        {motion ? <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.55;0.65;1" dur="4s" repeatCount={LOOPS} /> : null}
       </g>
     </Scene>
   );
@@ -334,8 +350,8 @@ export function SceneKickoff() {
         <rect key={b.x} x={b.x} y={30} width={4} height={6} rx={1} fill={b.c} opacity={motion ? 0 : 1}>
           {motion ? (
             <>
-              <animateTransform attributeName="transform" type="translate" values="0 0; 4 60" dur="2.2s" begin={b.d} repeatCount="indefinite" />
-              <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.7;1" dur="2.2s" begin={b.d} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 0; 4 60" dur="2.2s" begin={b.d} repeatCount={LOOPS} />
+              <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.7;1" dur="2.2s" begin={b.d} repeatCount={LOOPS} />
             </>
           ) : null}
         </rect>
@@ -353,13 +369,13 @@ export function Cast() {
         <svg viewBox="70 30 60 110" className="h-36 w-auto" role="img" aria-label="Meera, a freelance web designer">
           <Meera x={100} arms="down" />
         </svg>
-        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/65">Meera · freelancer</figcaption>
+        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/70">Meera · freelancer</figcaption>
       </figure>
       <figure className="flex flex-col items-center">
-        <svg viewBox="70 20 60 120" className="h-36 w-auto" role="img" aria-label="Kabir, who runs a café; his head is a coffee cup">
+        <PausableSvg viewBox="70 20 60 120" className="h-36 w-auto" role="img" aria-label="Kabir, who runs a café; his head is a coffee cup">
           <Kabir x={100} arms="down" motion={motion} />
-        </svg>
-        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/65">Kabir · café owner</figcaption>
+        </PausableSvg>
+        <figcaption className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-black/70">Kabir · café owner</figcaption>
       </figure>
     </div>
   );

@@ -221,7 +221,7 @@ export function UnvagueWorkspace() {
                       </span>
                       {STEP_INFO[s].label}
                       {badge[s] ? (
-                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/55"}`}>{badge[s]}</span>
+                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/70"}`}>{badge[s]}</span>
                       ) : null}
                     </button>
                     {i < STEP_ORDER.length - 1 ? <span aria-hidden="true" className="mx-0.5 h-px w-3 bg-black/15" /> : null}
@@ -242,7 +242,7 @@ export function UnvagueWorkspace() {
 
         {/* Step heading */}
         <div className="border-b border-black/5 px-5 pb-4 pt-6 sm:px-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/60">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/70">
             Step {stepIndex + 1} of {STEP_ORDER.length}
           </p>
           <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0b0b0c] sm:text-3xl">{STEP_INFO[step].title}</h3>
@@ -306,7 +306,7 @@ export function UnvagueWorkspace() {
           {step === "message" ? (
             <form onSubmit={handleSubmit} aria-busy={loading} className="max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-black/65">Samples:</span>
+                <span className="text-xs font-medium text-black/70">Samples:</span>
                 {SAMPLES.map((sample) => {
                   const isActive = activeSampleId === sample.id;
                   return (
@@ -337,7 +337,7 @@ export function UnvagueWorkspace() {
                 aria-describedby="client-request-help"
                 className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
               />
-              <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/65">
+              <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
                 <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-black/70">
                   <input
@@ -362,11 +362,11 @@ export function UnvagueWorkspace() {
                   {loadingAction === "request" ? "Reading the message…" : alreadyReviewed ? "See the review →" : "Review this message →"}
                 </button>
                 {loadingAction === "request" ? (
-                  <span className="text-xs text-black/65" role="status">
+                  <span className="text-xs text-black/70" role="status">
                     Reading it carefully. This usually takes 5 to 15 seconds.
                   </span>
                 ) : alreadyReviewed ? (
-                  <span className="text-xs text-black/65">This message is already reviewed.</span>
+                  <span className="text-xs text-black/70">This message is already reviewed.</span>
                 ) : null}
               </div>
             </form>

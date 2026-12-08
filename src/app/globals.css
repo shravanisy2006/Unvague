@@ -59,7 +59,8 @@ html { scroll-behavior: smooth; }
   0%, 100% { filter: blur(0); opacity: 1; }
   45%, 60% { filter: blur(6px); opacity: 0.55; }
 }
-.blur-breathe { animation: blur-breathe 4s ease-in-out infinite; }
+/* A few breaths, then still: a blur on very large text is costly on phones. */
+.blur-breathe { animation: blur-breathe 4s ease-in-out 4; }
 @media (prefers-reduced-motion: reduce) {
   .blur-breathe { animation: none; }
 }
@@ -86,9 +87,19 @@ html { scroll-behavior: smooth; }
   48%, 78% { transform: scaleX(1); }
   100% { transform: scaleX(0); }
 }
-.logo-vague { animation: logo-vague 5s ease-in-out infinite; }
-.logo-mark { animation: logo-mark 5s ease-in-out infinite; }
+/* Two loops on page load, then the logo rests (it is always on screen); hover replays it. */
+.logo-vague { animation: logo-vague 5s ease-in-out 1s 2; }
+.logo-mark { animation: logo-mark 5s ease-in-out 1s 2 both; }
+.logo-link:hover .logo-vague { animation: logo-vague 2.5s ease-in-out 1; }
+.logo-link:hover .logo-mark { animation: logo-mark 2.5s ease-in-out 1; }
 @media (prefers-reduced-motion: reduce) {
   .logo-vague { animation: none; filter: blur(2px); opacity: 0.45; }
   .logo-mark { animation: none; transform: scaleX(1); }
+}
+
+/* Off-screen sections stop animating (set by PauseWhenHidden). */
+[data-paused] *,
+[data-paused] *::before,
+[data-paused] *::after {
+  animation-play-state: paused !important;
 }

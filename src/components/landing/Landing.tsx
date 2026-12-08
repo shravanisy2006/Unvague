@@ -4,6 +4,7 @@
 
 import { FooterWordmark } from "./FooterWordmark";
 import { HeroDemo } from "./HeroDemo";
+import { PauseWhenHidden } from "./PauseWhenHidden";
 
 const INK = "text-[#0b0b0c]";
 const LABEL = "font-mono text-xs uppercase tracking-[0.2em] text-[#0b0b0c]/50";
@@ -20,12 +21,12 @@ export function LandingNav() {
         <a
           href="#top"
           aria-label="Unvague: vague to unvague"
-          className={`flex items-baseline gap-2 font-display text-xl font-bold tracking-tight ${INK}`}
+          className={`logo-link flex items-baseline gap-2 font-display text-xl font-bold tracking-tight ${INK}`}
         >
           <span aria-hidden="true" className="logo-vague inline-block text-black/70">
             vague
           </span>
-          <span aria-hidden="true" className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-black/55">
+          <span aria-hidden="true" className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-black/70">
             to
           </span>
           <span aria-hidden="true" className="relative inline-block">
@@ -58,7 +59,7 @@ export function LandingNav() {
 export function Hero() {
   return (
     <section id="top" className="bg-white">
-      <div className="mx-auto max-w-6xl px-5 pb-24 pt-20 sm:px-8 sm:pt-28">
+      <PauseWhenHidden className="mx-auto max-w-6xl px-5 pb-24 pt-20 sm:px-8 sm:pt-28">
         <p className={LABEL}>[ project brief review ]</p>
         <h1 className={`mt-6 font-display text-[clamp(3.2rem,9vw,8.5rem)] font-extrabold leading-[0.88] tracking-[-0.045em] ${INK}`}>
           <span className="blur-breathe inline-block">Vague</span> in.
@@ -95,7 +96,7 @@ export function Hero() {
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0b0b0c]/45">No sign-up · nothing stored · free</p>
           </div>
         </div>
-      </div>
+      </PauseWhenHidden>
     </section>
   );
 }
@@ -197,7 +198,7 @@ export function SiteFooter() {
         </p>
       </div>
       <FooterWordmark />
-      <p className="-mt-6 pb-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-black/55">
+      <p className="-mt-6 pb-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-black/70">
         Move the lens. Vague things come into focus.
       </p>
     </footer>

@@ -62,7 +62,7 @@ export function ReadinessBadge({ readiness, decisions }: ReadinessBadgeProps) {
         aria-label={`Brief readiness ${readiness.weighted} out of 100, ${readiness.confirmed} of ${readiness.total} decisions confirmed. Show score weights.`}
         className="group flex items-center gap-3 rounded-full bg-white px-4 py-1.5 text-left ring-1 ring-black/10 transition-colors hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
       >
-        <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.14em] text-black/65">
+        <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.14em] text-black/70">
           Brief
           <br />
           readiness
@@ -72,7 +72,7 @@ export function ReadinessBadge({ readiness, decisions }: ReadinessBadgeProps) {
           className="animate-score-pop font-display text-2xl font-extrabold tabular-nums tracking-tight text-[#0b0b0c]"
         >
           {readiness.weighted}
-          <span className="text-sm font-semibold text-black/55">/100</span>
+          <span className="text-sm font-semibold text-black/70">/100</span>
         </span>
         <span className="hidden flex-col gap-1 sm:flex">
           <span className="text-[11px] font-medium text-black/70">

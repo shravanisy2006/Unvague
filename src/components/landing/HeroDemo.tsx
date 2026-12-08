@@ -4,7 +4,8 @@
 // word sharpens and shows the question that would settle it. Loops; with reduced
 // motion every word is shown in focus with its question.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useInView } from "./useInView";
 
 type Part = string | { word: string; ask: string; after?: string };
 
@@ -29,23 +30,26 @@ const STEP_MS = 1500;
 export function HeroDemo() {
   // -1 = all blurred; 0..n-1 = words up to that one are in focus
   const [step, setStep] = useState<number>(-1);
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const t = window.setTimeout(() => setStep(VAGUE_COUNT), 0);
       return () => window.clearTimeout(t);
     }
+    if (!inView) return; // nothing ticks while the hero is scrolled away
     const id = window.setInterval(
       () => setStep((s) => (s >= VAGUE_COUNT + 1 ? -1 : s + 1)),
       STEP_MS,
     );
     return () => window.clearInterval(id);
-  }, []);
+  }, [inView]);
 
   const focused = Math.min(step, VAGUE_COUNT - 1);
 
   return (
-    <figure className="w-full">
+    <figure ref={ref} className="w-full">
       <p
         aria-label="Need a modern website for my café. Keep it simple, just a few pages. Can you do it ASAP?"
         className="font-display text-[1.65rem] font-medium leading-[2.4] tracking-tight text-[#0b0b0c] sm:text-4xl sm:leading-[2.2]"
