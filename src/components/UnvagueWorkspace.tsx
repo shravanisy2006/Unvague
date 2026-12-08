@@ -320,7 +320,7 @@ export function UnvagueWorkspace() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-black/70">Samples:</span>
                 {SAMPLES.map((sample) => {
-                  const isActive = activeSampleId === sample.id;
+                  const isActive = activeSampleId === sample.id && draftRequest.trim().length > 0;
                   return (
                     <button
                       key={sample.id}
@@ -335,6 +335,14 @@ export function UnvagueWorkspace() {
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handlePasteOwn}
+                  className="min-h-10 rounded-full bg-[#ffe14d] px-4 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-[#ffda1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-50 sm:ml-auto"
+                >
+                  Try my own message
+                </button>
               </div>
 
               <label htmlFor="client-request-input" className="mt-5 block text-sm font-semibold text-[#0b0b0c]">
