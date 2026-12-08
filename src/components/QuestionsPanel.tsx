@@ -126,7 +126,7 @@ export function QuestionsPanel({
                 id={`question-${question.id}`}
                 className={`rounded-lg border p-3.5 transition-colors ${
                   isHighlighted
-                    ? "border-amber-400 bg-amber-50/70 ring-1 ring-amber-300"
+                    ? "border-[#0b0b0c] bg-slate-50 ring-1 ring-black/20"
                     : "border-slate-200 bg-white"
                 }`}
               >
@@ -134,7 +134,7 @@ export function QuestionsPanel({
                   <span className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
                     Q{index + 1} &middot; {decisionLabel}
                     {blocksStart(question.decision) ? (
-                      <span className="rounded-full bg-[#0b0b0c] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ffe14d]">
+                      <span className="rounded-full bg-[#0b0b0c] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                         Blocks the start
                       </span>
                     ) : (
@@ -177,7 +177,7 @@ export function QuestionsPanel({
                       rows={2}
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
                     />
                     <div className="flex items-center gap-2">
                       <button

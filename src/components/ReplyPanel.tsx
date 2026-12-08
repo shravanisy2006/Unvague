@@ -23,12 +23,12 @@ function getKindBadge(kind: ReplyUpdateKind): { label: string; className: string
     return { label: "Answered", className: "border-emerald-200 bg-emerald-50 text-emerald-800" };
   }
   if (kind === "stillVague") {
-    return { label: "Still vague", className: "border-amber-200 bg-amber-50 text-amber-800" };
+    return { label: "Still vague", className: "border-yellow-200 bg-yellow-50 text-yellow-800" };
   }
   if (kind === "conflict") {
     return { label: "Conflict", className: "border-red-200 bg-red-50 text-red-800" };
   }
-  return { label: "New scope", className: "border-orange-200 bg-orange-50 text-orange-800" };
+  return { label: "New scope", className: "border-slate-200 bg-slate-50 text-slate-800" };
 }
 
 export function ReplyPanel({
@@ -67,7 +67,7 @@ export function ReplyPanel({
             type="button"
             disabled={loading}
             onClick={onSimulateReply}
-            className="rounded-lg border border-[#e8cf4a] bg-[#fff8d1] px-3 py-1.5 text-xs font-semibold text-[#0b0b0c] transition-colors hover:bg-[#fff1a8] disabled:opacity-50"
+            className="rounded-lg border border-black/30 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-[#0b0b0c] transition-colors hover:bg-slate-200 disabled:opacity-50"
           >
             Simulate client reply
           </button>
@@ -84,7 +84,7 @@ export function ReplyPanel({
           value={replyDraft}
           onChange={(event) => setReplyDraft(event.target.value)}
           placeholder="Paste the client's reply..."
-          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
         />
 
         <div className="flex items-center justify-end">

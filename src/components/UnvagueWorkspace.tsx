@@ -206,8 +206,8 @@ export function UnvagueWorkspace() {
       >
         {/* App bar: steps + score */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
-          <nav aria-label="Steps" className="-mx-1 overflow-x-auto">
-            <ol className="flex min-w-max items-center gap-1 px-1">
+          <nav aria-label="Steps" className="-mx-1">
+            <ol className="flex items-center gap-0.5 px-1 sm:gap-1">
               {STEP_ORDER.map((s, i) => {
                 const active = s === step;
                 return (
@@ -216,23 +216,24 @@ export function UnvagueWorkspace() {
                       type="button"
                       onClick={() => goTo(s)}
                       aria-current={active ? "step" : undefined}
-                      className={`flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
+                      aria-label={`Step ${i + 1}: ${STEP_INFO[s].label}${badge[s] ? ` (${badge[s]})` : ""}`}
+                      className={`flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2.5 sm:px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
                         active ? "bg-[#0b0b0c] text-white" : "text-black/70 hover:bg-black/[0.05] hover:text-black"
                       }`}
                     >
                       <span
                         className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[11px] ${
-                          active ? "bg-[#ffe14d] text-[#0b0b0c]" : "bg-black/[0.07] text-black/70"
+                          active ? "bg-white text-[#0b0b0c]" : "bg-black/[0.07] text-black/70"
                         }`}
                       >
                         {i + 1}
                       </span>
-                      {STEP_INFO[s].label}
+                      <span className={active ? "" : "hidden sm:inline"}>{STEP_INFO[s].label}</span>
                       {badge[s] ? (
-                        <span className={`font-mono text-[11px] ${active ? "text-white/60" : "text-black/70"}`}>{badge[s]}</span>
+                        <span className={`hidden font-mono text-[11px] sm:inline ${active ? "text-white/70" : "text-black/70"}`}>{badge[s]}</span>
                       ) : null}
                     </button>
-                    {i < STEP_ORDER.length - 1 ? <span aria-hidden="true" className="mx-0.5 h-px w-3 bg-black/15" /> : null}
+                    {i < STEP_ORDER.length - 1 ? <span aria-hidden="true" className="mx-0.5 h-px w-1.5 bg-black/15 sm:w-3" /> : null}
                   </li>
                 );
               })}
@@ -264,7 +265,7 @@ export function UnvagueWorkspace() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/75">
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#e8cf4a]" />
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-slate-400" />
                   {fromSample
                     ? "The live AI was busy, so this is the stored example (a saved AI review, checked by the same code)"
                     : "Stored example: a saved AI review, checked by the same code"}
@@ -346,7 +347,7 @@ export function UnvagueWorkspace() {
                 onChange={(event) => setDraftRequest(event.target.value)}
                 placeholder="Paste an email or WhatsApp message from your client…"
                 aria-describedby="client-request-help"
-                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
               />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>

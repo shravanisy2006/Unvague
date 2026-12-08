@@ -12,7 +12,7 @@ interface KickoffGateCardProps {
 export function KickoffGateCard({ gate, onJumpToQuestion }: KickoffGateCardProps) {
   const tone = gate.ready
     ? "border-emerald-200 bg-emerald-50/60"
-    : "border-orange-200 bg-orange-50/60";
+    : "border-slate-200 bg-white";
 
   return (
     <div className={`rounded-xl border p-5 ${tone}`} aria-live="polite">
@@ -23,7 +23,7 @@ export function KickoffGateCard({ gate, onJumpToQuestion }: KickoffGateCardProps
         </span>
       </div>
 
-      <p className={`mt-2 text-base font-semibold ${gate.ready ? "text-emerald-800" : "text-orange-800"}`}>
+      <p className={`mt-2 text-base font-semibold ${gate.ready ? "text-emerald-800" : "text-[#0b0b0c]"}`}>
         {gate.ready ? "✓ " : ""}
         {gate.headline}
       </p>
@@ -35,7 +35,7 @@ export function KickoffGateCard({ gate, onJumpToQuestion }: KickoffGateCardProps
             <span className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className={`inline-block h-2.5 w-2.5 rounded-full ${item.settled ? "bg-emerald-500" : "bg-orange-400"}`}
+                className={`inline-block h-2.5 w-2.5 rounded-full ${item.settled ? "bg-emerald-500" : item.status === "missing" ? "bg-red-500" : "bg-yellow-400"}`}
               />
               <span className={item.settled ? "text-slate-700" : "font-medium text-slate-900"}>{item.label}</span>
               <span className="sr-only">{item.settled ? "settled" : "open"}</span>

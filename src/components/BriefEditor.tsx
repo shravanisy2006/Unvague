@@ -29,7 +29,7 @@ function getBasisBadge(basis: ConfirmedBy | null): { label: string; className: s
   if (basis === "user") {
     return {
       label: "Confirmed by you",
-      className: "border-blue-200 bg-blue-50 text-blue-800",
+      className: "border-emerald-200 bg-emerald-50 text-emerald-800",
     };
   }
   return null;
@@ -164,11 +164,11 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder={`Enter ${field.label.toLowerCase()} (leave empty to reset)...`}
-                    className="min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+                    className="min-w-[200px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
                   />
                   <button
                     type="submit"
-                    className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    className="rounded-md bg-[#0b0b0c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
                   >
                     Save
                   </button>
@@ -184,7 +184,7 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
                 <p className="mt-1 text-sm text-slate-800">{field.value}</p>
               ) : (
                 <p className="mt-1">
-                  <span className="inline-block rounded bg-orange-50 px-2 py-0.5 font-mono text-xs font-semibold text-orange-700 ring-1 ring-orange-200">
+                  <span className="inline-block rounded bg-slate-50 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
                     {TO_BE_CONFIRMED}
                   </span>
                 </p>
@@ -196,16 +196,16 @@ export function BriefEditor({ brief, scopeChanges, onAnswer, onInclude }: BriefE
 
       {scopeChanges.length > 0 ? (
         <div className="mt-4 border-t border-slate-200 pt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-orange-800">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-800">
             Scope changes
           </h3>
           <ul className="mt-2 space-y-2">
             {scopeChanges.map((change, index) => (
               <li
                 key={`${change.quote.start}-${index}`}
-                className="rounded-lg border border-orange-200 bg-orange-50/60 p-3 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-sm"
               >
-                <span className="inline-block rounded-full border border-orange-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-orange-800">
+                <span className="inline-block rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800">
                   Added in reply &mdash; scope change
                 </span>
                 <p className="mt-1.5 italic text-slate-800">&ldquo;{change.quote.text}&rdquo;</p>

@@ -1,8 +1,8 @@
 "use client";
 
 // Hero line: the café message with its vague words out of focus. One by one each
-// word sharpens and shows the question that would settle it. Loops; with reduced
-// motion every word is shown in focus with its question.
+// word sharpens and shows the question that would settle it. Plays once, quickly,
+// then stays sharp; with reduced motion every word is shown in focus at once.
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "./useInView";
@@ -25,7 +25,8 @@ const VAGUE_COUNT = LINE.filter((p) => typeof p !== "string").length;
 const VAGUE_INDEX: number[] = LINE.map((p, i) =>
   typeof p === "string" ? -1 : LINE.slice(0, i).filter((q) => typeof q !== "string").length,
 );
-const STEP_MS = 1500;
+const STEP_MS = 450;
+const START_MS = 300;
 
 export function HeroDemo() {
   // -1 = all blurred; 0..n-1 = words up to that one are in focus
@@ -38,13 +39,13 @@ export function HeroDemo() {
       const t = window.setTimeout(() => setStep(VAGUE_COUNT), 0);
       return () => window.clearTimeout(t);
     }
-    if (!inView) return; // nothing ticks while the hero is scrolled away
-    const id = window.setInterval(
-      () => setStep((s) => (s >= VAGUE_COUNT + 1 ? -1 : s + 1)),
-      STEP_MS,
+    if (!inView || step >= VAGUE_COUNT) return; // runs once, only while visible
+    const t = window.setTimeout(
+      () => setStep((s) => Math.min(s + 1, VAGUE_COUNT)),
+      step < 0 ? START_MS : STEP_MS,
     );
-    return () => window.clearInterval(id);
-  }, [inView]);
+    return () => window.clearTimeout(t);
+  }, [inView, step]);
 
   const focused = Math.min(step, VAGUE_COUNT - 1);
 
@@ -69,7 +70,7 @@ export function HeroDemo() {
             <span key={i} aria-hidden="true" className="relative inline-block whitespace-nowrap leading-[1.15]">
               <span className="relative inline-block">
                 <span
-                  className={`relative z-10 transition-[filter,opacity] duration-700 ease-out ${
+                  className={`relative z-10 transition-[filter,opacity] duration-300 ease-out ${
                     inFocus ? "opacity-100 blur-0" : "opacity-60 blur-[5px]"
                   }`}
                 >
@@ -85,7 +86,7 @@ export function HeroDemo() {
               <span
                 className={`absolute left-0 top-full mt-1 whitespace-nowrap font-mono text-[11px] font-medium tracking-normal transition-all duration-500 sm:text-xs ${
                   inFocus ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
-                } ${isCurrent ? "text-[#0b0b0c]" : "text-[#0b0b0c]/50"}`}
+                } ${isCurrent ? "text-[#0b0b0c]" : "text-[#0b0b0c]/60"}`}
               >
                 &rarr; {part.ask}
               </span>

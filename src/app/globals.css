@@ -60,7 +60,7 @@ html { scroll-behavior: smooth; }
   45%, 60% { filter: blur(6px); opacity: 0.55; }
 }
 /* A few breaths, then still: a blur on very large text is costly on phones. */
-.blur-breathe { animation: blur-breathe 4s ease-in-out 4; }
+.blur-breathe { animation: blur-breathe 1.2s ease-in-out 0.2s 1; }
 @media (prefers-reduced-motion: reduce) {
   .blur-breathe { animation: none; }
 }
@@ -79,21 +79,20 @@ html { scroll-behavior: smooth; }
 /* Logo: "vague" slowly goes out of focus while "unvague" gets highlighted, then back */
 @keyframes logo-vague {
   0%, 12% { filter: blur(0); opacity: 1; }
-  42%, 78% { filter: blur(4px); opacity: 0.35; }
+  40%, 60% { filter: blur(4px); opacity: 0.35; }
   100% { filter: blur(0); opacity: 1; }
 }
 @keyframes logo-mark {
   0%, 22% { transform: scaleX(0); }
-  48%, 78% { transform: scaleX(1); }
-  100% { transform: scaleX(0); }
+  55%, 100% { transform: scaleX(1); }
 }
 /* Two loops on page load, then the logo rests (it is always on screen); hover replays it. */
-.logo-vague { animation: logo-vague 5s ease-in-out 1s 2; }
-.logo-mark { animation: logo-mark 5s ease-in-out 1s 2 both; }
-.logo-link:hover .logo-vague { animation: logo-vague 2.5s ease-in-out 1; }
-.logo-link:hover .logo-mark { animation: logo-mark 2.5s ease-in-out 1; }
+.logo-vague { animation: logo-vague 1.6s ease-in-out 0.4s 1; }
+.logo-mark { animation: logo-mark 1.6s ease-in-out 0.4s 1 both; }
+.logo-link:hover .logo-vague { animation: logo-vague 1.4s ease-in-out 1; }
+.logo-link:hover .logo-mark { animation: logo-mark 1.4s ease-in-out 1 both; }
 @media (prefers-reduced-motion: reduce) {
-  .logo-vague { animation: none; filter: blur(2px); opacity: 0.45; }
+  .logo-vague { animation: none; }
   .logo-mark { animation: none; transform: scaleX(1); }
 }
 

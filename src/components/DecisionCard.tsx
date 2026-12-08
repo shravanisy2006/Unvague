@@ -1,6 +1,6 @@
 "use client";
 
-// Renders a single decision card (B5) with status label, quote, note, and inline "I already know this" input.
+// Renders a single decision card (B5) with status label, quote, note, and inline "I know this" input.
 
 import { useState } from "react";
 import { DECISION_BY_KEY } from "@/engine";
@@ -25,7 +25,7 @@ function getDecisionBadge(decision: DecisionItem): { label: string; className: s
     if (decision.confirmedBy === "user") {
       return {
         label: "Confirmed by you",
-        className: "border-blue-200 bg-blue-50 text-blue-800",
+        className: "border-emerald-200 bg-emerald-50 text-emerald-800",
       };
     }
     if (decision.confirmedBy === "reply") {
@@ -42,7 +42,7 @@ function getDecisionBadge(decision: DecisionItem): { label: string; className: s
   if (decision.status === "unclear") {
     return {
       label: "Unclear",
-      className: "border-amber-200 bg-amber-50 text-amber-800",
+      className: "border-yellow-200 bg-yellow-50 text-yellow-800",
     };
   }
   if (decision.status === "conflict") {
@@ -94,7 +94,7 @@ export function DecisionCard({
       onClick={() => onSelect(decision.key)}
       className={`cursor-pointer rounded-lg border p-3.5 transition-colors ${
         isSelected
-          ? "border-[#0b0b0c] bg-[#fffbe6] ring-1 ring-[#e8cf4a]"
+          ? "border-[#0b0b0c] bg-slate-50 ring-1 ring-black/25"
           : "border-slate-200 hover:border-slate-300"
       }`}
     >
@@ -106,7 +106,7 @@ export function DecisionCard({
             event.stopPropagation();
             onSelect(decision.key);
           }}
-          className="text-left text-sm font-semibold text-slate-900 hover:text-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
+          className="text-left text-[15px] font-semibold text-slate-900 hover:text-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
         >
           {info.label}
         </button>
@@ -138,28 +138,28 @@ export function DecisionCard({
       {decision.status === "conflict" && (decision.conflictQuote || decision.quote) ? (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {decision.conflictQuote ? (
-            <div className="rounded border border-red-200 bg-red-50/60 p-2 text-xs text-red-900">
+            <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">Earlier: </span>
               <span className="italic">&ldquo;{decision.conflictQuote.text}&rdquo;</span>
             </div>
           ) : null}
           {decision.quote ? (
-            <div className="rounded border border-red-200 bg-red-50/60 p-2 text-xs text-red-900">
+            <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">Reply: </span>
               <span className="italic">&ldquo;{decision.quote.text}&rdquo;</span>
             </div>
           ) : null}
         </div>
       ) : isUserConfirmed && decision.userValue ? (
-        <p className="mt-1.5 text-sm font-medium text-blue-950">{decision.userValue}</p>
+        <p className="mt-1.5 text-[15px] font-medium text-emerald-950">{decision.userValue}</p>
       ) : decision.quote ? (
-        <p className="mt-1.5 text-sm italic text-slate-700">
+        <p className="mt-1.5 text-[15px] italic leading-relaxed text-slate-800">
           &ldquo;{decision.quote.text}&rdquo;
         </p>
       ) : null}
 
       {decision.note ? (
-        <p className="mt-1 text-xs text-slate-600">{decision.note}</p>
+        <p className="mt-1 text-sm leading-relaxed text-slate-700">{decision.note}</p>
       ) : null}
 
       {canEnterAnswer ? (
@@ -178,11 +178,11 @@ export function DecisionCard({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={`Enter ${info.label.toLowerCase()}...`}
-                className="min-w-[180px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-[#ffe14d]"
+                className="min-w-[180px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
               />
               <button
                 type="submit"
-                className="rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                className="rounded-md bg-[#0b0b0c] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
               >
                 Save
               </button>
@@ -208,9 +208,9 @@ export function DecisionCard({
               <button
                 type="button"
                 onClick={openEditor}
-                className="text-xs font-medium text-[#0b0b0c] underline hover:text-black/70"
+                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
               >
-                {isUserConfirmed ? "Edit your answer" : "I already know this"}
+                {isUserConfirmed ? "Edit answer" : "I know this"}
               </button>
               {isUserConfirmed ? (
                 <button

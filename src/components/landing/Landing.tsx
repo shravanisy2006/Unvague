@@ -16,7 +16,7 @@ export function LandingNav() {
     { href: "#story", label: "Story" },
   ];
   return (
-    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-black/5 bg-white/80 backdrop-blur-md">
+    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-black/10 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
         <a
           href="#top"

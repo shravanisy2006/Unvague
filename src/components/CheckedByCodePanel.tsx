@@ -45,7 +45,7 @@ export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePan
           <p className="mt-0.5 text-xs text-slate-600">
             <span className="font-semibold text-emerald-700">&#10003; {quoted} {quoted === 1 ? "quote" : "quotes"} checked</span> word
             for word against the client&apos;s text &middot;{" "}
-            <span className={blocked > 0 ? "font-semibold text-orange-700" : "font-semibold text-slate-700"}>
+            <span className={blocked > 0 ? "font-semibold text-red-700" : "font-semibold text-slate-700"}>
               {blocked} AI {blocked === 1 ? "claim" : "claims"} blocked or lowered
             </span>
           </p>
@@ -64,7 +64,7 @@ export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePan
         <ul className="mt-3 space-y-1.5" aria-label="AI claims the code removed or lowered">
           {guardrailLog.slice(0, 3).map((event, index) => (
             <li key={`${event.kind}-${index}`} className="flex gap-2 text-xs text-slate-800">
-              <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+              <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
               <span>
                 <span className="font-semibold">{event.key ? DECISION_BY_KEY[event.key].label : "Vague word"}:</span>{" "}
                 {SHORT_LABEL[event.kind]}
@@ -81,7 +81,7 @@ export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePan
           {blocked > 0 ? (
             <ul className="space-y-2">
               {guardrailLog.map((event, index) => (
-                <li key={`${event.kind}-${index}`} className="rounded-lg border border-orange-200 bg-white p-3 text-xs">
+                <li key={`${event.kind}-${index}`} className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
                   <p className="font-semibold text-slate-900">
                     {event.key ? `${DECISION_BY_KEY[event.key].label}: ` : ""}
                     {EVENT_LABEL[event.kind]}

@@ -175,7 +175,7 @@ function AnnotatedText({
           slice.status?.kind === "confirmed"
             ? "bg-emerald-100/70 shadow-[inset_0_-2px_0_#10b981]"
             : slice.status?.kind === "unclear"
-              ? "bg-amber-100/70"
+              ? "bg-yellow-100/70"
               : "";
         const quoteClass =
           slice.quoteKind === "primary"
@@ -187,9 +187,9 @@ function AnnotatedText({
         if (slice.flag) {
           const active = isSameFlag(slice.flag, selectedFlag);
           const underlineClass = slice.flag.aiSuggested
-            ? "underline decoration-amber-300 decoration-dashed decoration-1 underline-offset-4"
-            : "underline decoration-amber-500 decoration-2 underline-offset-4";
-          const activeClass = active ? "rounded-xs bg-amber-100/90 ring-1 ring-amber-400" : "";
+            ? "underline decoration-yellow-300 decoration-dashed decoration-1 underline-offset-4"
+            : "underline decoration-yellow-400 decoration-2 underline-offset-4";
+          const activeClass = active ? "rounded-xs bg-yellow-100/90 ring-1 ring-yellow-400" : "";
 
           return (
             <button
@@ -198,7 +198,7 @@ function AnnotatedText({
               aria-pressed={active}
               onClick={() => onSelectFlag(active ? null : slice.flag)}
               title={`Vague word: "${slice.flag.term}". Click to inspect.`}
-              className={`inline cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-inherit leading-inherit transition-colors hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${quoteClass} ${underlineClass} ${activeClass}`}
+              className={`inline cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-inherit leading-inherit transition-colors hover:bg-yellow-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${quoteClass} ${underlineClass} ${activeClass}`}
             >
               {slice.text}
             </button>
@@ -273,7 +273,7 @@ export function RequestPanel({
             Confirmed
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-3 bg-amber-100" />
+            <span className="inline-block h-2.5 w-3 bg-yellow-100" />
             Unclear
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -281,13 +281,13 @@ export function RequestPanel({
             Selected
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="underline decoration-amber-500 decoration-2 underline-offset-2">
+            <span className="underline decoration-yellow-400 decoration-2 underline-offset-2">
               Vague
             </span>
           </span>
           {hasAiSuggested ? (
             <span className="inline-flex items-center gap-1.5">
-              <span className="underline decoration-amber-300 decoration-dashed decoration-1 underline-offset-2">
+              <span className="underline decoration-yellow-300 decoration-dashed decoration-1 underline-offset-2">
                 AI-suggested
               </span>
             </span>

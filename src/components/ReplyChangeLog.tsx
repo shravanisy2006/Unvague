@@ -12,9 +12,9 @@ interface ReplyChangeLogProps {
 
 const KIND_LABEL: Record<ReplyUpdateKind, { label: string; className: string }> = {
   answered: { label: "Answered", className: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  stillVague: { label: "Still vague", className: "border-amber-200 bg-amber-50 text-amber-800" },
+  stillVague: { label: "Still vague", className: "border-yellow-200 bg-yellow-50 text-yellow-800" },
   conflict: { label: "Conflict", className: "border-red-200 bg-red-50 text-red-800" },
-  newScope: { label: "New scope", className: "border-orange-200 bg-orange-50 text-orange-800" },
+  newScope: { label: "New scope", className: "border-slate-300 bg-slate-100 text-slate-800" },
 };
 
 export function scoreDelta(round: ReplyRound): number {
@@ -83,7 +83,7 @@ export function ReplyChangeLog({ changeLog }: ReplyChangeLogProps) {
             </ul>
 
             {round.stillOpen.length > 0 ? (
-              <p className="mt-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-900">
+              <p className="mt-3 rounded-md border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs text-yellow-900">
                 <span className="font-semibold">Still To be confirmed:</span>{" "}
                 {round.stillOpen.map((key) => DECISION_BY_KEY[key].label).join(" · ")}
               </p>

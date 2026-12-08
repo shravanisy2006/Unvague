@@ -34,7 +34,7 @@ export function ReviewProgress({ masked }: { masked: boolean }) {
           <span
             aria-hidden="true"
             className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-              s.state === "done" ? "bg-emerald-500" : s.state === "active" ? "animate-pulse bg-[#e8b400]" : "bg-black/15"
+              s.state === "done" ? "bg-emerald-500" : s.state === "active" ? "animate-pulse bg-[#0b0b0c]" : "bg-black/15"
             }`}
           />
           <span className={s.state === "next" ? "text-black/60" : "text-[#0b0b0c]"}>

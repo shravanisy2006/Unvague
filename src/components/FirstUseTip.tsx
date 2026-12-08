@@ -33,11 +33,11 @@ export function FirstUseTip() {
   }
 
   return (
-    <div role="note" className="flex items-start gap-3 rounded-xl bg-[#fff8d1] px-4 py-3 text-sm text-[#0b0b0c] ring-1 ring-[#e8cf4a]">
+    <div role="note" className="flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-[#0b0b0c] ring-1 ring-black/10">
       <p className="flex-1 leading-relaxed">
         <span className="font-semibold">How to read this: </span>
         <span className="font-semibold text-emerald-800">Confirmed</span> = the client said it clearly (their words are quoted).{" "}
-        <span className="font-semibold text-amber-800">Unclear</span> = they mentioned it vaguely.{" "}
+        <span className="font-semibold text-yellow-700">Unclear</span> = they mentioned it vaguely.{" "}
         <span className="font-semibold text-red-800">Missing</span> = not mentioned at all. Only Confirmed details go into the
         brief; everything else becomes a question.
       </p>

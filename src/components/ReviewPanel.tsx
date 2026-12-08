@@ -1,9 +1,9 @@
 "use client";
 
-// Displays the 9 project decisions in DECISIONS order (B5) with selection and inline user answers.
+// Displays the 9 project decisions grouped: blockers first, other open points, then confirmed (folded).
 
 import { useState } from "react";
-import { DECISIONS } from "@/engine";
+import { DECISIONS, blocksStart } from "@/engine";
 import type { DecisionItem, DecisionKey, Readiness } from "@/lib/types";
 import { DecisionCard } from "./DecisionCard";
 
@@ -22,6 +22,7 @@ function summarise(items: DecisionItem[]): string {
     [count("confirmed"), "confirmed"],
     [count("unclear"), "unclear"],
     [count("missing"), "missing"],
+    [items.filter((d) => !d.applies).length, "not applicable"],
   ].filter(([n]) => (n as number) > 0);
   return parts.map(([n, w]) => `${n} ${w}`).join(", ") || "not applicable";
 }
@@ -38,13 +39,29 @@ export function ReviewPanel({
     decisions.find((item) => item.key === meta.key),
   ).filter((item): item is DecisionItem => item !== undefined);
 
-  // Show the first few cards; the rest open on request (or when one of them is selected).
-  const FIRST = 4;
+  // Group by what needs attention: blockers first, then other open points, confirmed folded away.
+  const isOpen = (d: DecisionItem) => d.applies && d.status !== "confirmed";
+  const blockers = orderedDecisions.filter((d) => isOpen(d) && blocksStart(d.key));
+  const otherOpen = orderedDecisions.filter((d) => isOpen(d) && !blocksStart(d.key));
+  const settled = orderedDecisions.filter((d) => !isOpen(d));
   const [expanded, setExpanded] = useState<boolean>(false);
-  const selectedIndex = orderedDecisions.findIndex((d) => d.key === selectedDecisionKey);
-  const showAll = expanded || selectedIndex >= FIRST;
-  const visible = showAll ? orderedDecisions : orderedDecisions.slice(0, FIRST);
-  const hidden = orderedDecisions.slice(FIRST);
+  const showSettled = expanded || settled.some((d) => d.key === selectedDecisionKey);
+
+  const renderList = (items: DecisionItem[]) => (
+    <ul className="space-y-2.5">
+      {items.map((decision) => (
+        <li key={decision.key}>
+          <DecisionCard
+            decision={decision}
+            isSelected={selectedDecisionKey === decision.key}
+            onSelect={onSelectDecision}
+            onAnswer={onAnswer}
+            onInclude={onInclude}
+          />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -52,36 +69,52 @@ export function ReviewPanel({
         <h2 className="text-base font-semibold text-slate-900">
           9 Project Decisions
         </h2>
-        <span className="text-xs font-medium text-slate-600">
+        <span className="text-sm font-medium text-slate-700">
           {readiness.confirmed} / {readiness.total} &middot; {readiness.weighted} / 100
         </span>
       </div>
 
-      <ul className="mt-4 space-y-2.5">
-        {visible.map((decision) => (
-          <li key={decision.key}>
-            <DecisionCard
-              decision={decision}
-              isSelected={selectedDecisionKey === decision.key}
-              onSelect={onSelectDecision}
-              onAnswer={onAnswer}
-              onInclude={onInclude}
-            />
-          </li>
-        ))}
-      </ul>
+      {blockers.length > 0 ? (
+        <section className="mt-4" aria-labelledby="group-blockers">
+          <h3 id="group-blockers" className="mb-2 text-sm font-semibold text-red-700">
+            Blocks the start ({blockers.length})
+          </h3>
+          {renderList(blockers)}
+        </section>
+      ) : null}
 
-      {hidden.length > 0 ? (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          onClick={() => setExpanded((v) => !v)}
-          className="mt-3 w-full rounded-lg border border-dashed border-black/20 px-3 py-2.5 text-sm font-medium text-[#0b0b0c] hover:bg-black/[0.03]"
-        >
-          {showAll
-            ? "Show fewer"
-            : `Show all ${orderedDecisions.length} decisions (${hidden.length} more: ${summarise(hidden)})`}
-        </button>
+      {otherOpen.length > 0 ? (
+        <section className="mt-5" aria-labelledby="group-open">
+          <h3 id="group-open" className="mb-2 text-sm font-semibold text-slate-800">
+            Still open ({otherOpen.length})
+          </h3>
+          {renderList(otherOpen)}
+        </section>
+      ) : null}
+
+      {blockers.length === 0 && otherOpen.length === 0 ? (
+        <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900">
+          Nothing left open. Every decision is confirmed.
+        </p>
+      ) : null}
+
+      {settled.length > 0 ? (
+        <section className="mt-5">
+          <button
+            type="button"
+            aria-expanded={showSettled}
+            onClick={() => setExpanded((v) => !v)}
+            className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 text-left text-sm font-medium text-slate-800 hover:bg-slate-50"
+          >
+            <span>
+              {settled.some((d) => !d.applies) ? `Settled (${summarise(settled)})` : `Confirmed (${settled.length})`}
+            </span>
+            <span aria-hidden="true" className="text-slate-500">
+              {showSettled ? "Hide" : "Show"}
+            </span>
+          </button>
+          {showSettled ? <div className="mt-2.5">{renderList(settled)}</div> : null}
+        </section>
       ) : null}
     </div>
   );

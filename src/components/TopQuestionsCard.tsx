@@ -31,7 +31,7 @@ export function TopQuestionsCard({ questions, onSeeAll }: TopQuestionsCardProps)
       <ol className="mt-3 space-y-2.5">
         {top.map((q, i) => (
           <li key={q.id} className="flex gap-3 text-sm leading-relaxed text-[#0b0b0c]">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0b0b0c] font-mono text-[11px] text-[#ffe14d]">
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0b0b0c] font-mono text-[11px] text-white">
               {i + 1}
             </span>
             <span>
