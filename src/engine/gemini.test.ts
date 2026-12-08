@@ -115,6 +115,25 @@ describe("Gemini client", () => {
     delete process.env.GEMINI_FALLBACK_MODEL;
   });
 
+  it("asks the backup model too when the main model is slow, and uses the first answer", async () => {
+    process.env.GEMINI_HEDGE_MS = "20";
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    const slow = () => new Promise<Response>((resolve) => setTimeout(() => resolve(geminiReply(cafeRequestAi)), 300));
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(slow)
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const started = Date.now();
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
+    expect(Date.now() - started).toBeLessThan(250);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("backup-model");
+    delete process.env.GEMINI_HEDGE_MS;
+    delete process.env.GEMINI_FALLBACK_MODEL;
+  });
+
   it("reports rate limits as retryable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
     const { generateAiOutput } = await import("./gemini");

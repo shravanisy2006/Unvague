@@ -72,7 +72,7 @@ node scripts/evaluate.mjs
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (free tier is enough)
 npm run dev                  # http://localhost:3000
-npm test                     # 63 engine and guardrail tests
+npm test                     # 69 engine, guardrail and AI-client tests
 ```
 
 The café sample works without an AI key, because it uses stored, pre-verified results. `GET /api/health` reports whether the app is up and whether an AI key is set.

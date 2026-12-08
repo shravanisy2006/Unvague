@@ -18,7 +18,10 @@ export class AiError extends Error {
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // Each attempt gets a short timeout so a slow request format can be skipped,
 // and the whole call stays inside Vercel's 60-second limit.
-const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 20_000);
+const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 15_000);
+// If the main model has not answered by then, the backup model is asked too and
+// the first good answer wins. Normal answers take 3 to 6 seconds.
+const hedgeAfterMs = () => Number(process.env.GEMINI_HEDGE_MS ?? 7_000);
 // Stays well inside Vercel's 60-second limit, leaving room for a cold start.
 const TOTAL_BUDGET_MS = 40_000;
 const MIN_ATTEMPT_MS = 6_000;
@@ -167,25 +170,56 @@ function parse(text: string | null): AiOutput | null {
  * - A request format the API rejects (400) → the next format.
  * - Bad output → one more try, then the next format.
  * - Google overloaded (5xx) → one quick retry.
- * - Rate limit (429), overload or slowness on the main model → the backup model
- *   (GEMINI_FALLBACK_MODEL) with whatever time is left. Free-tier limits and
- *   load are counted per model, so the backup is often fine when the main one is not.
+ * - With a backup model (GEMINI_FALLBACK_MODEL): if the main model fails with a
+ *   retryable error, or has not answered after a few seconds, the backup model is
+ *   asked as well and the first good answer is used. Free-tier limits and load are
+ *   counted per model, so the backup is often fast when the main one is not.
  */
 export async function generateAiOutput(system: string, user: string): Promise<AiOutput> {
   const { model } = config();
   const deadline = Date.now() + TOTAL_BUDGET_MS;
   const fallback = process.env.GEMINI_FALLBACK_MODEL;
-  const hasFallback = Boolean(fallback && fallback !== model);
-  try {
-    return await generateWithModel(system, user, model, deadline, hasFallback);
-  } catch (err) {
-    const canFallBack =
-      err instanceof AiError && err.retryable && hasFallback && deadline - Date.now() > MIN_ATTEMPT_MS;
-    if (canFallBack && fallback) {
-      return generateWithModel(system, user, fallback, deadline, false);
-    }
-    throw err;
+  if (!fallback || fallback === model) {
+    return generateWithModel(system, user, model, deadline, false);
   }
+
+  return new Promise<AiOutput>((resolve, reject) => {
+    let settled = false;
+    let running = 0;
+    let backupStarted = false;
+    let firstError: unknown = null;
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedgeTimer);
+      fn();
+    };
+    const failIfIdle = () => {
+      if (running === 0) finish(() => reject(firstError));
+    };
+    const run = (which: string, isMain: boolean) => {
+      running += 1;
+      generateWithModel(system, user, which, deadline, isMain).then(
+        (out) => finish(() => resolve(out)),
+        (err: unknown) => {
+          running -= 1;
+          firstError ??= err;
+          const retryable = err instanceof AiError && err.retryable;
+          if (isMain && retryable) startBackup();
+          failIfIdle();
+        },
+      );
+    };
+    const startBackup = () => {
+      if (backupStarted || settled || deadline - Date.now() < MIN_ATTEMPT_MS) return;
+      backupStarted = true;
+      run(fallback, false);
+    };
+
+    const hedgeTimer = setTimeout(startBackup, hedgeAfterMs());
+    run(model, true);
+  });
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -8,6 +8,7 @@ import { questionFor } from "./questions";
 import { clientMessage } from "./clientMessage";
 import { resolveReply } from "./replyResolver";
 import { kickoffGate } from "./gate";
+import { STORED_SAMPLE_REVIEWS } from "@/data/sampleReview";
 import {
   acceptAllReplyUpdates,
   applyDecidedReplyUpdates,
@@ -461,5 +462,26 @@ describe("kickoff gate", () => {
     const done = kickoffGate(applyUserAnswer(replied, "definitionOfDone", "Live site, 2 rounds of changes"));
     expect(done.ready).toBe(true);
     expect(done.headline).toBe("Ready to start");
+  });
+});
+
+describe("stored sample reviews", () => {
+  it("passes every stored sample through the guardrails with no corrections needed", () => {
+    for (const analysis of Object.values(STORED_SAMPLE_REVIEWS)) {
+      expect(analysis.guardrailLog).toEqual([]);
+      for (const d of analysis.decisions) {
+        if (d.quote) expect(analysis.request.slice(d.quote.start, d.quote.end).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps vague items Unclear and marks Pages/Features not applicable for the logo", () => {
+    const logo = STORED_SAMPLE_REVIEWS["logo"];
+    const by = (k: string) => logo.decisions.find((d) => d.key === k)!;
+    expect(by("deadline").status).toBe("unclear");
+    expect(by("pages").applies).toBe(false);
+    expect(by("features").applies).toBe(false);
+    const salon = STORED_SAMPLE_REVIEWS["app-feature"];
+    expect(salon.decisions.find((d) => d.key === "constraints")!.status).toBe("unclear");
   });
 });

@@ -16,7 +16,7 @@ import {
   setChecklistDone,
   setPendingReply,
 } from "@/engine";
-import { cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
+import { STORED_SAMPLE_REVIEWS, cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
 import { SAMPLES } from "@/data/samples";
 import type { AnalyzeResponse, DecisionKey, Workspace } from "@/lib/types";
 
@@ -263,10 +263,12 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
       setMaskedCounts(null);
       lastFailedActionRef.current = null;
 
-      if (sample.id === cafeSample.id) {
-        setWs(createWorkspace(sampleReview));
+      // Every sample has a stored, code-checked review, so it opens instantly.
+      const stored = STORED_SAMPLE_REVIEWS[sample.id];
+      if (stored) {
+        setWs(createWorkspace(stored));
         setFromSample(false);
-        setActiveSampleId(cafeSample.id);
+        setActiveSampleId(sample.id);
         return sample.request;
       }
 
