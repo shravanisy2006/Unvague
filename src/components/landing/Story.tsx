@@ -56,10 +56,10 @@ function Chapter({
 const GUESSES = ["5 pages", "done in 2 weeks", "dark theme", "online booking", "I'll write the text"];
 
 const QUESTIONS = [
-  "You mentioned “ASAP”. Which date should it be live by?",
-  "Which pages should be included?",
-  "Any features, such as ordering or booking?",
-  "What would “done” look like, including rounds of changes?",
+  "You wrote “ASAP”. Which date should it be live by (for example 15 January)?",
+  "Which pages do you need: Home, Menu, About, Contact, Gallery? List them.",
+  "Do you need online ordering, table booking, or just the menu?",
+  "What counts as done: live on your domain, and how many rounds of changes?",
 ];
 
 export function StorySection() {

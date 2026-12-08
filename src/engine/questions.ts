@@ -1,5 +1,7 @@
 // Question ranker (module 7) — pure code, no AI.
-// One question per decision that is not confirmed, in a fixed priority order
+// One question per decision that is not confirmed, in a fixed priority order.
+// Every question is specific: it names example options or a format for the answer,
+// so the client can reply in one line instead of starting another back-and-forth.
 // (what blocks work most comes first), at most 7.
 
 import { DECISION_BY_KEY, DECISIONS } from "@/lib/decisions";
@@ -7,12 +9,12 @@ import type { ClientQuestion, DecisionItem, DecisionKey } from "@/lib/types";
 import { vagueKindOf, type VagueKind } from "./vagueTerms";
 
 const EVENT_DATE_QUESTION =
-  'You mentioned "{quote}". Is that the date of the {event} itself, or the date you need the finished work by? When should we deliver?';
+  'You wrote "{quote}". Is that the date of the {event} itself, or the date you need the finished work by? If it is the {event}, by which date should we deliver?';
 
 // For Constraints, the right question depends on what kind of word is vague.
 const CONSTRAINT_QUESTION: Partial<Record<VagueKind, string>> = {
-  money: 'You mentioned "{quote}". Could you share a budget range you\'re comfortable with?',
-  quality: 'You mentioned "{quote}". What should people be able to do easily, so we can agree when it\'s met?',
+  money: 'You wrote "{quote}". What budget range works for you (for example ₹10,000 to ₹15,000), and does it include hosting and content?',
+  quality: 'You wrote "{quote}". What should people be able to do easily (for example book a slot in under a minute), so we can agree when it is met?',
 };
 
 export const MAX_QUESTIONS = 7;
@@ -34,7 +36,7 @@ export function questionFor(d: DecisionItem): string | null {
   const info = DECISION_BY_KEY[d.key];
   if (d.status === "confirmed" || !d.applies) return null;
   if (d.status === "conflict" && d.quote && d.conflictQuote) {
-    return `Earlier you mentioned "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which should we go with for ${info.label.toLowerCase()}?`;
+    return `Earlier you wrote "${shorten(d.conflictQuote.text)}", and later "${shorten(d.quote.text)}". Which one should we go with for ${info.label.toLowerCase()}: the first, the second, or something else?`;
   }
   if (d.status === "unclear" && d.quote) {
     // A constraint that talks about money always gets the budget question.

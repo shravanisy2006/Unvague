@@ -25,8 +25,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "before",
     canBeNotApplicable: false,
     checklist: "Agree the deadline and any key dates",
-    askMissing: "Do you have a date in mind for this to be finished?",
-    askUnclear: "You mentioned \"{quote}\". Could you share a specific date you'd like this finished by?",
+    askMissing: "By which date do you need this finished (for example 15 January)? Is that date fixed, for example because of an event or launch, or can it move by a week?",
+    askUnclear: "You wrote \"{quote}\". Which specific date should it be finished by (for example 15 January), and is that date fixed or flexible?",
   },
   {
     key: "deliverables",
@@ -36,8 +36,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "before",
     canBeNotApplicable: false,
     checklist: "Confirm exactly what will be delivered",
-    askMissing: "Could you confirm exactly what you'd like us to deliver?",
-    askUnclear: "When you say \"{quote}\", what exactly should the final deliverable include?",
+    askMissing: "What exactly should we hand over: a live website, a mobile app, design files only (for example Figma), a logo with brand colours, or something else?",
+    askUnclear: "You wrote \"{quote}\". What exactly should we hand over: the finished, live product, the design files only, or both?",
   },
   {
     key: "pages",
@@ -47,8 +47,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "before",
     canBeNotApplicable: true,
     checklist: "Confirm the list of pages or screens",
-    askMissing: "Which pages or screens would you like included?",
-    askUnclear: "You mentioned \"{quote}\". Which pages or screens should be included?",
+    askMissing: "Which pages or screens do you need? For example: Home, About, Services or Menu, Gallery, Contact, Booking. List them, or tell us how many.",
+    askUnclear: "You wrote \"{quote}\". Which pages exactly? For example: Home, About, Services or Menu, Gallery, Contact. List them, or give a number.",
   },
   {
     key: "features",
@@ -58,8 +58,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "before",
     canBeNotApplicable: true,
     checklist: "Confirm the features to build",
-    askMissing: "Are there any features you need, such as booking, ordering, forms or log-in?",
-    askUnclear: "You mentioned \"{quote}\". Could you list the specific features you need?",
+    askMissing: "Which of these do you need: contact form, online booking, online payment, ordering, log-in, map, WhatsApp button, blog? Anything else?",
+    askUnclear: "You wrote \"{quote}\". Which features exactly? For example: booking, payment, log-in, contact form. List the ones you need.",
   },
   {
     key: "contentNeeded",
@@ -69,8 +69,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "during",
     canBeNotApplicable: false,
     checklist: "Collect all content (text, images, logos)",
-    askMissing: "What content will be needed from your side, for example text, photos or brand details?",
-    askUnclear: "You mentioned \"{quote}\". What content exactly will be needed?",
+    askMissing: "What will go in it: text for each page, photos, logo, a price list or menu, videos? Which of these do you already have ready?",
+    askUnclear: "You wrote \"{quote}\". Which content exactly (text, photos, logo, prices), and is it ready now?",
   },
   {
     key: "contentOwner",
@@ -80,8 +80,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "during",
     canBeNotApplicable: false,
     checklist: "Agree who provides each piece of content",
-    askMissing: "Will you provide the content, or would you like us to create it?",
-    askUnclear: "You mentioned \"{quote}\". Who will provide each part of the content?",
+    askMissing: "Who will provide the text and photos: you, or should we write and source them (this can add to the cost)?",
+    askUnclear: "You wrote \"{quote}\". Who provides each part (text, photos, logo), and by which date can we have them?",
   },
   {
     key: "definitionOfDone",
@@ -91,8 +91,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "handoff",
     canBeNotApplicable: false,
     checklist: "Agree what \"done\" means (handover, hosting, number of revisions)",
-    askMissing: "What would \"done\" look like for you, including handover and how many rounds of changes?",
-    askUnclear: "You mentioned \"{quote}\". What would \"done\" look like for you?",
+    askMissing: "What counts as finished for you: live on your own domain, how many rounds of changes (for example 2), and do you need hosting, training or the source files?",
+    askUnclear: "You wrote \"{quote}\". What counts as finished: live on your domain, how many rounds of changes, and which files we hand over?",
   },
   {
     key: "constraints",
@@ -102,8 +102,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "before",
     canBeNotApplicable: false,
     checklist: "Confirm budget, style and technical constraints",
-    askMissing: "Are there any constraints we should know about, such as budget, style or technology?",
-    askUnclear: "When you say \"{quote}\", is there an example you like that we could use as a reference?",
+    askMissing: "Is there anything we must work within: a budget range, a platform (for example WordPress, Shopify, Android and iPhone), brand colours, or a site you like as a reference?",
+    askUnclear: "You wrote \"{quote}\". Could you share 1 or 2 websites or designs you like (links are fine), and any colours or fonts we must use?",
   },
   {
     key: "responsibilities",
@@ -113,8 +113,8 @@ export const DECISIONS: DecisionInfo[] = [
     phase: "handoff",
     canBeNotApplicable: false,
     checklist: "Confirm who reviews and approves the work",
-    askMissing: "Who on your side will review and approve the work?",
-    askUnclear: "You mentioned \"{quote}\". Who will review and approve the work?",
+    askMissing: "Who on your side gives the final approval, and how should we reach them (WhatsApp or email)?",
+    askUnclear: "You wrote \"{quote}\". Who gives the final approval (name and role), and how quickly can they usually reply?",
   },
 ];
 

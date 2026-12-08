@@ -8,6 +8,7 @@ import { questionFor } from "./questions";
 import { clientMessage } from "./clientMessage";
 import { resolveReply } from "./replyResolver";
 import { kickoffGate } from "./gate";
+import { DECISIONS } from "@/lib/decisions";
 import { STORED_SAMPLE_REVIEWS } from "@/data/sampleReview";
 import {
   acceptAllReplyUpdates,
@@ -267,7 +268,7 @@ describe("constraint questions fit the kind of vague word", () => {
     expect(ask("Blog posts needed. Budget flexible.", "Budget flexible")).toContain("budget range");
   });
   it("asks for an example when the style is vague", () => {
-    expect(ask("Make it eye-catching.", "Make it eye-catching")).toContain("example you like");
+    expect(ask("Make it eye-catching.", "Make it eye-catching")).toContain("websites or designs you like");
   });
   it("asks what should be easy when quality is vague", () => {
     expect(ask("It must be user-friendly.", "user-friendly")).toContain("able to do easily");
@@ -537,5 +538,16 @@ describe("question ranking", () => {
     const firstOther = qs.findIndex((k) => !["deliverables", "deadline", "contentOwner", "definitionOfDone"].includes(k));
     const lastBlocking = Math.max(...qs.map((k, i) => (["deliverables", "deadline", "contentOwner", "definitionOfDone"].includes(k) ? i : -1)));
     expect(lastBlocking).toBeLessThan(firstOther);
+  });
+});
+
+describe("question wording", () => {
+  it("every question names example options or the exact format of the answer", () => {
+    for (const d of DECISIONS) {
+      for (const q of [d.askMissing, d.askUnclear]) {
+        expect(q.length).toBeGreaterThan(40);
+        expect(/for example|:|\(/.test(q)).toBe(true);
+      }
+    }
   });
 });
