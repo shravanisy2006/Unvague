@@ -19,7 +19,9 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // Each attempt gets a short timeout so a slow request format can be skipped,
 // and the whole call stays inside Vercel's 60-second limit.
 const attemptTimeoutMs = () => Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS ?? 20_000);
-const TOTAL_BUDGET_MS = 52_000;
+// Stays well inside Vercel's 60-second limit, leaving room for a cold start.
+const TOTAL_BUDGET_MS = 40_000;
+const MIN_ATTEMPT_MS = 6_000;
 
 // Our task is careful extraction, not deep reasoning, so a low thinking level is
 // faster. Not every API version accepts it, so variants without it follow.
@@ -103,10 +105,11 @@ async function callOnce(
   body: Record<string, unknown>,
   model: string,
   variant: string,
+  deadline: number,
 ): Promise<{ status: number; text: string | null }> {
   const { key } = config();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), attemptTimeoutMs());
+  const timer = setTimeout(() => controller.abort(), Math.max(1, Math.min(attemptTimeoutMs(), deadline - Date.now())));
   const started = Date.now();
   // Diagnostics only: model, format, timing, status and Google's own error text. Never the client's text.
   const log = (outcome: string) =>
@@ -160,38 +163,56 @@ function parse(text: string | null): AiOutput | null {
 }
 
 /**
- * Asks Gemini for a structured reading of the text. Retries once on bad output.
- * If the main model hits its rate limit and GEMINI_FALLBACK_MODEL is set, tries
- * that model once (free-tier limits are counted per model).
+ * Asks Gemini for a structured reading of the text, within one time budget.
+ * - A request format the API rejects (400) → the next format.
+ * - Bad output → one more try, then the next format.
+ * - Google overloaded (5xx) → one quick retry.
+ * - Rate limit (429), overload or slowness on the main model → the backup model
+ *   (GEMINI_FALLBACK_MODEL) with whatever time is left. Free-tier limits and
+ *   load are counted per model, so the backup is often fine when the main one is not.
  */
 export async function generateAiOutput(system: string, user: string): Promise<AiOutput> {
   const { model } = config();
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const fallback = process.env.GEMINI_FALLBACK_MODEL;
+  const hasFallback = Boolean(fallback && fallback !== model);
   try {
-    return await generateWithModel(system, user, model);
+    return await generateWithModel(system, user, model, deadline, hasFallback);
   } catch (err) {
-    const fallback = process.env.GEMINI_FALLBACK_MODEL;
-    if (err instanceof AiError && err.rateLimited && fallback && fallback !== model) {
-      return generateWithModel(system, user, fallback);
+    const canFallBack =
+      err instanceof AiError && err.retryable && hasFallback && deadline - Date.now() > MIN_ATTEMPT_MS;
+    if (canFallBack && fallback) {
+      return generateWithModel(system, user, fallback, deadline, false);
     }
     throw err;
   }
 }
 
-async function generateWithModel(system: string, user: string, model: string): Promise<AiOutput> {
-  const started = Date.now();
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function generateWithModel(
+  system: string,
+  user: string,
+  model: string,
+  deadline: number,
+  handOverWhenSlow: boolean,
+): Promise<AiOutput> {
   let badOutputRetries = 1;
+  let serverErrorRetries = 1;
   let sawTimeout = false;
   // Start with the format that worked last time, then try the others in order.
   const order = [workingVariant, ...VARIANTS.map((_, i) => i).filter((i) => i !== workingVariant)];
 
   for (let n = 0; n < order.length; ) {
-    if (Date.now() - started > TOTAL_BUDGET_MS) break;
+    if (deadline - Date.now() < MIN_ATTEMPT_MS / 2) break;
     const v = order[n];
-    const { status, text } = await callOnce(VARIANTS[v].build(system, user), model, VARIANTS[v].name);
+    const { status, text } = await callOnce(VARIANTS[v].build(system, user), model, VARIANTS[v].name, deadline);
 
     if (status === TIMEOUT) {
       sawTimeout = true;
-      n += 1; // this format is slow here; try the next one
+      // A slow main model is usually just busy: let the backup model take over.
+      if (handOverWhenSlow) break;
+      n += 1; // otherwise this format may be slow here; try the next one
       continue;
     }
     if (status === 400) {
@@ -201,7 +222,13 @@ async function generateWithModel(system: string, user: string, model: string): P
     if (status === 401 || status === 403) throw new AiError("The AI key was rejected. Check GEMINI_API_KEY.", false);
     if (status === 404) throw new AiError("The AI model was not found. Check GEMINI_MODEL.", false);
     if (status === 429) throw new AiError("The AI is busy right now (rate limit). Please try again in a minute.", true, true);
-    if (status >= 500) throw new AiError("The AI service had a problem. Please try again.", true);
+    if (status >= 500) {
+      if (serverErrorRetries-- > 0 && deadline - Date.now() > MIN_ATTEMPT_MS) {
+        await pause(800);
+        continue; // Google is briefly overloaded; one quick retry
+      }
+      throw new AiError("The AI service is overloaded right now. Please try again in a minute.", true);
+    }
 
     const output = parse(text);
     if (output) {
@@ -211,6 +238,8 @@ async function generateWithModel(system: string, user: string, model: string): P
     if (badOutputRetries-- > 0) continue; // same format, one more try
     n += 1; // this format gives output we can't use; try the next one
   }
-  if (sawTimeout) throw new AiError("The AI took too long to answer. Please try again.", true);
+  if (sawTimeout || deadline - Date.now() < MIN_ATTEMPT_MS / 2) {
+    throw new AiError("The AI took too long to answer. Please try again.", true);
+  }
   throw new AiError("The AI service did not accept our request format.", false);
 }

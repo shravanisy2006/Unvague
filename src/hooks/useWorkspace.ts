@@ -140,7 +140,15 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ mode: "request", request: prepared.text }),
           });
-          const data: AnalyzeResponse = await res.json();
+          let data: AnalyzeResponse;
+          try {
+            data = (await res.json()) as AnalyzeResponse;
+          } catch {
+            // The server was cut off before it could answer (usually the AI took too long).
+            setError({ message: "The AI took too long to answer. Please try again in a moment.", retryable: true });
+            lastFailedActionRef.current = run;
+            return false;
+          }
 
           if (data.ok && data.mode === "request") {
             setWs(createWorkspace(data.analysis));
@@ -203,7 +211,15 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
               analysis: currentAnalysis,
             }),
           });
-          const data: AnalyzeResponse = await res.json();
+          let data: AnalyzeResponse;
+          try {
+            data = (await res.json()) as AnalyzeResponse;
+          } catch {
+            // The server was cut off before it could answer (usually the AI took too long).
+            setError({ message: "The AI took too long to answer. Please try again in a moment.", retryable: true });
+            lastFailedActionRef.current = run;
+            return false;
+          }
 
           if (data.ok && data.mode === "reply") {
             setWs((prev) => setPendingReply(prev, prepared.text, data.updates));

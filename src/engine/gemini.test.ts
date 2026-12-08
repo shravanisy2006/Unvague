@@ -71,6 +71,50 @@ describe("Gemini client", () => {
     delete process.env.GEMINI_FALLBACK_MODEL;
   });
 
+  it("retries once when Google is briefly overloaded", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("switches to the fallback model when the main model stays overloaded", async () => {
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 500 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+      .mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
+    expect(String(fetchMock.mock.calls[2][0])).toContain("backup-model");
+    delete process.env.GEMINI_FALLBACK_MODEL;
+  });
+
+  it("hands a slow main model over to the fallback model", async () => {
+    process.env.GEMINI_ATTEMPT_TIMEOUT_MS = "50";
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    const hang = (_url: string, init: { signal: AbortSignal }) =>
+      new Promise<Response>((_, reject) =>
+        init.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))),
+      );
+    const fetchMock = vi.fn().mockImplementationOnce(hang).mockResolvedValueOnce(geminiReply(cafeRequestAi));
+    vi.stubGlobal("fetch", fetchMock);
+    const { generateAiOutput } = await import("./gemini");
+    const out = await generateAiOutput("s", "u");
+    expect(out.decisions).toHaveLength(9);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("backup-model");
+    delete process.env.GEMINI_ATTEMPT_TIMEOUT_MS;
+    delete process.env.GEMINI_FALLBACK_MODEL;
+  });
+
   it("reports rate limits as retryable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
     const { generateAiOutput } = await import("./gemini");

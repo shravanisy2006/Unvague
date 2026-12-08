@@ -124,14 +124,19 @@ export function UnvagueWorkspace() {
       return;
     }
     resetSelection();
-    await analyzeRequest(draftRequest);
-    goTo("review");
+    const ok = await analyzeRequest(draftRequest);
+    if (ok) goTo("review"); // on failure, stay here so the error shows next to the message
   }
 
   async function handleSelectSample(sampleId: string, sampleText: string) {
     setDraftRequest(sampleText);
     resetSelection();
     await loadSample(sampleId);
+  }
+
+  async function handleRetry() {
+    const ok = await retry();
+    if (ok && step === "message") goTo("review");
   }
 
   function handleSimulateReply() {
@@ -171,10 +176,10 @@ export function UnvagueWorkspace() {
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-8">
       <div
         id="unvague-app"
-        className="scroll-mt-20 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]"
+        className="scroll-mt-20 rounded-2xl border border-black/10 bg-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]"
       >
         {/* App bar: steps + score */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
           <nav aria-label="Steps" className="-mx-1 overflow-x-auto">
             <ol className="flex min-w-max items-center gap-1 px-1">
               {STEP_ORDER.map((s, i) => {
@@ -234,7 +239,7 @@ export function UnvagueWorkspace() {
             <span>{error.message}</span>
             <div className="flex items-center gap-3">
               {error.retryable ? (
-                <button type="button" onClick={() => void retry()} className="font-semibold underline">
+                <button type="button" onClick={() => void handleRetry()} className="font-semibold underline">
                   Try again
                 </button>
               ) : null}
@@ -304,7 +309,13 @@ export function UnvagueWorkspace() {
                 <button type="submit" disabled={loading || draftRequest.trim().length === 0} className={PRIMARY}>
                   {loadingAction === "request" ? "Reading the message…" : alreadyReviewed ? "See the review →" : "Review this message →"}
                 </button>
-                {alreadyReviewed ? <span className="text-xs text-black/50">This message is already reviewed.</span> : null}
+                {loadingAction === "request" ? (
+                  <span className="text-xs text-black/55" role="status">
+                    Reading it carefully. This usually takes 5 to 15 seconds.
+                  </span>
+                ) : alreadyReviewed ? (
+                  <span className="text-xs text-black/50">This message is already reviewed.</span>
+                ) : null}
               </div>
             </form>
           ) : null}
@@ -388,7 +399,7 @@ export function UnvagueWorkspace() {
         </div>
 
         {/* Step footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 bg-[#fafaf9] px-5 py-4 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-black/10 bg-[#fafaf9] px-5 py-4 sm:px-7">
           <div>
             {prev ? (
               <button type="button" onClick={() => goTo(prev)} className={SECONDARY}>
