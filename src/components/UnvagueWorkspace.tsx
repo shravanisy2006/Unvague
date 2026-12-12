@@ -540,6 +540,7 @@ export function UnvagueWorkspace() {
                   onAnswer={answer}
                   onInclude={include}
                   messages={ws.chat?.messages ?? null}
+                  onJumpToMessage={handleJumpToMessage}
                 />
               </div>
             </div>

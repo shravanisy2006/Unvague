@@ -3,7 +3,7 @@
 // Renders a single decision card (B5) with status label, quote, note, and inline "I know this" input.
 
 import { useState } from "react";
-import { allQuotes, DECISION_BY_KEY, isChangedLater, provenanceLabel } from "@/engine";
+import { allQuotes, DECISION_BY_KEY, isChangedLater, messageAt, provenanceLabel } from "@/engine";
 import type { DecisionItem, DecisionKey, Quote } from "@/lib/types";
 import type { ChatMessage } from "@/types/briefready";
 
@@ -15,15 +15,38 @@ interface DecisionCardProps {
   onInclude: (key: DecisionKey, applies: boolean) => void;
   /** The client's chat messages, so each quote can show which message and when. */
   messages?: ChatMessage[] | null;
+  /** Scrolls the chat to a message when a source tag is clicked. */
+  onJumpToMessage?: (messageId: string) => void;
 }
 
 /** Small monospace source label: "msg 3 · 12 Jan, 10:05 am", "request" or "client reply". */
-function SourceTag({ quote, messages }: { quote: Quote; messages: ChatMessage[] | null }) {
-  return (
-    <span className="ml-1.5 whitespace-nowrap font-mono text-[11px] not-italic text-slate-600">
-      [{provenanceLabel(quote, messages)}]
-    </span>
-  );
+function SourceTag({
+  quote,
+  messages,
+  onJump,
+}: {
+  quote: Quote;
+  messages: ChatMessage[] | null;
+  onJump?: (messageId: string) => void;
+}) {
+  const label = `[${provenanceLabel(quote, messages)}]`;
+  const message = quote.source === "request" && messages ? messageAt(messages, quote.start) : null;
+  if (message && onJump) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onJump(message.id);
+        }}
+        title="Show this message in the chat"
+        className="ml-1.5 whitespace-nowrap rounded font-mono text-[11px] not-italic text-slate-700 underline decoration-dotted underline-offset-2 hover:bg-[#ffe14d]/40 hover:text-[#0b0b0c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b0b0c]"
+      >
+        {label}
+      </button>
+    );
+  }
+  return <span className="ml-1.5 whitespace-nowrap font-mono text-[11px] not-italic text-slate-600">{label}</span>;
 }
 
 function getDecisionBadge(decision: DecisionItem): { label: string; className: string } {
@@ -82,6 +105,7 @@ export function DecisionCard({
   onAnswer,
   onInclude,
   messages = null,
+  onJumpToMessage,
 }: DecisionCardProps) {
   const sourceMessages = messages ?? null;
   const [editing, setEditing] = useState<boolean>(false);
@@ -161,14 +185,14 @@ export function DecisionCard({
             <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">Earlier: </span>
               <span className="italic">&ldquo;{decision.conflictQuote.text}&rdquo;</span>
-              <SourceTag quote={decision.conflictQuote} messages={sourceMessages} />
+              <SourceTag quote={decision.conflictQuote} messages={sourceMessages} onJump={onJumpToMessage} />
             </div>
           ) : null}
           {decision.quote ? (
             <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">{decision.quote.source === "reply" ? "Reply: " : "Later: "}</span>
               <span className="italic">&ldquo;{decision.quote.text}&rdquo;</span>
-              <SourceTag quote={decision.quote} messages={sourceMessages} />
+              <SourceTag quote={decision.quote} messages={sourceMessages} onJump={onJumpToMessage} />
             </div>
           ) : null}
         </div>
@@ -179,7 +203,7 @@ export function DecisionCard({
           {allQuotes(decision).map((q) => (
             <li key={`${q.source}-${q.start}`} className="text-[15px] italic leading-relaxed text-slate-800">
               &ldquo;{q.text}&rdquo;
-              <SourceTag quote={q} messages={sourceMessages} />
+              <SourceTag quote={q} messages={sourceMessages} onJump={onJumpToMessage} />
             </li>
           ))}
         </ul>

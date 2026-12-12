@@ -2,6 +2,7 @@
 // highlighter accent, and a "blur → focus" motif: vague words start out of focus
 // and sharpen once they become a clear question.
 
+import { ProofTabs } from "./ProofTabs";
 import { FooterWordmark } from "./FooterWordmark";
 import { HeroDemo } from "./HeroDemo";
 import { HeroLiveCard } from "./Editorial";
@@ -167,6 +168,7 @@ export function ProofSection() {
           WhatsApp chats) and 30 business-type cases written and labelled by the second team member.
           Run on 12 Dec 2026; full reports, including every failure, are in the repository.
         </p>
+        <ProofTabs />
       </div>
     </section>
   );

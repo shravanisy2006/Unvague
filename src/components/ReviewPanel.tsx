@@ -3,10 +3,11 @@
 // Displays the 9 project decisions grouped: blockers first, other open points, then confirmed (folded).
 
 import { useState } from "react";
-import { DECISIONS, blocksStart } from "@/engine";
+import { DECISIONS, blocksStart, isChangedLater } from "@/engine";
 import type { DecisionItem, DecisionKey, Readiness } from "@/lib/types";
 import type { ChatMessage } from "@/types/briefready";
 import { DecisionCard } from "./DecisionCard";
+import { ScopeMarker, scopeMarkerState } from "./ScopeMarker";
 
 interface ReviewPanelProps {
   decisions: DecisionItem[];
@@ -16,6 +17,7 @@ interface ReviewPanelProps {
   onAnswer: (key: DecisionKey, text: string) => void;
   onInclude: (key: DecisionKey, applies: boolean) => void;
   messages?: ChatMessage[] | null; // chat messages, for the quote source labels
+  onJumpToMessage?: (messageId: string) => void; // clicking a source tag scrolls the chat to that message
 }
 
 function summarise(items: DecisionItem[]): string {
@@ -37,6 +39,7 @@ export function ReviewPanel({
   onAnswer,
   onInclude,
   messages = null,
+  onJumpToMessage,
 }: ReviewPanelProps) {
   const orderedDecisions = DECISIONS.map((meta) =>
     decisions.find((item) => item.key === meta.key),
@@ -61,14 +64,21 @@ export function ReviewPanel({
             onAnswer={onAnswer}
             onInclude={onInclude}
             messages={messages}
+            onJumpToMessage={onJumpToMessage}
           />
         </li>
       ))}
     </ul>
   );
 
+  const markerState = scopeMarkerState(
+    orderedDecisions.filter((d) => d.applies && isChangedLater(d)).length,
+    orderedDecisions.filter(isOpen).length,
+  );
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="relative mt-10 rounded-xl border border-slate-200 bg-white p-5">
+      <ScopeMarker state={markerState} score={readiness.weighted} className="absolute -top-[34px] right-6" />
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
         <h2 className="text-base font-semibold text-slate-900">
           9 Project Decisions

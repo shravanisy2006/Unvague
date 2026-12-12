@@ -1,8 +1,9 @@
 // Editorial sections for the front page: a live card for the hero, the problem
 // statement, the gap, and the three Round 3 capabilities. Serif statements with a
-// yellow highlighter accent; hairline rules; no illustrations. All numbers and
+// yellow highlighter accent; hairline rules; one small ScopeMarker figure on the live card. All numbers and
 // quotes come from the real sample chat run through the real engine.
 
+import { ScopeMarker } from "@/components/ScopeMarker";
 import type { ReactNode } from "react";
 import { createWorkspace } from "@/engine/workspace";
 import { provenanceLabel } from "@/engine/chat";
@@ -29,6 +30,8 @@ export function HeroLiveCard() {
   const flag = ws.changeFlags.find((f) => f.decisionKey === "constraints") ?? ws.changeFlags[0];
   const pct = ws.readiness.weighted;
   return (
+    <div className="relative pt-8">
+    <ScopeMarker state="changed" className="absolute right-7 top-[-2px] z-10" />
     <a
       href="#demo"
       aria-label="Open the WhatsApp demo"
@@ -70,6 +73,7 @@ export function HeroLiveCard() {
       ) : null}
       <p className="mt-4 text-xs font-semibold text-[#0b0b0c] group-hover:underline">Open it in the tool →</p>
     </a>
+    </div>
   );
 }
 
