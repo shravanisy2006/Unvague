@@ -128,8 +128,10 @@ const TABS: { id: string; label: string; body: ReactNode }[] = [
         />
         <Note>
           The fixes (&ldquo;home bakery&rdquo; read as a Home page, &ldquo;cash on delivery&rdquo; read as shipping)
-          were made after seeing these cases, so the second column is not an unseen test. Both reports are in the
-          repository.
+          were made after seeing these cases, so the second column is not an unseen test. Reports:{" "}
+          <a href={`${REPO}/blob/main/eval/results/templates-2026-12-12-before-fixes.md`} className="underline underline-offset-2">first run</a> ·{" "}
+          <a href={`${REPO}/blob/main/eval/results/templates-2026-12-12.md`} className="underline underline-offset-2">after fixes</a> ·{" "}
+          <a href={`${REPO}/blob/main/eval/templates/cases.json`} className="underline underline-offset-2">the 30 cases</a>.
         </Note>
       </>
     ),
