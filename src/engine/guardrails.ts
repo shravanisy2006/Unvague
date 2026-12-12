@@ -7,8 +7,9 @@
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
 //   6. a one-word quote ("Content") is too thin to confirm anything (except a deliverable: "website")
 //   7. a date next to an event ("webinar on 20 Feb") is not a confirmed deadline
-//   8. extra quotes (chats) must each be found in the text, else they are dropped
-//   9. a later message that changes an earlier one makes the decision a Conflict,
+//   8. "Content needed" is only confirmed if the client names actual content (text, photos, menu…)
+//   9. extra quotes (chats) must each be found in the text, else they are dropped
+//  10. a later message that changes an earlier one makes the decision a Conflict,
 //      but only if both phrases are found and the earlier one really comes first
 // Code can only LOWER confidence here, never raise it.
 
@@ -27,6 +28,10 @@ const QUOTE_NOT_FOUND =
   "The AI's supporting words could not be found in the text, so this is treated as not stated.";
 
 const STATUS_WORD = { confirmed: "confirmed", unclear: "unclear" } as const;
+
+// Words that name real content. "Content needed" is only confirmed when one of them is quoted.
+const CONTENT_WORDS =
+  /\b(text|texts|copy|copywriting|content|photo|photos|photograph|photographs|pictures?|pics?|images?|videos?|menu|menus|logo|logos|prices?|price list|product (data|details|list|descriptions?|photos)|descriptions?|bios?|testimonials?|reviews|articles?|blog posts?|posts|captions?|brochure|catalogue|catalog|slides?|documents?|pdfs?|data|spreadsheet|excel|recipes?|schedule|timetable|faqs?|about (page|us)|write-?ups?|brand name|business name|called \S+|named \S+|name is)\b/i;
 
 /**
  * @param events optional list that receives one entry for every AI claim the code
@@ -123,6 +128,18 @@ export function applyGuardrails(
       });
       status = "unclear";
       note = `"${quote.text}" is the ${eventWord} date; when the work must be ready is not said.`;
+    }
+
+    // Content needed: "show the speakers" says what to show, not what content we will get.
+    if (status === "confirmed" && key === "contentNeeded" && !CONTENT_WORDS.test(quote.text)) {
+      events.push({
+        key,
+        kind: "contentNotNamed",
+        aiClaim: quote.text,
+        message: `The AI marked Content needed as confirmed from "${quote.text}", but no actual content (text, photos, menu, prices…) is named, so it is Unclear.`,
+      });
+      status = "unclear";
+      note = `"${quote.text}" does not say which content (text, photos, prices…) will be provided.`;
     }
 
     // Extra quotes (chats): keep only those really in the text, no overlaps, max 3 in total.

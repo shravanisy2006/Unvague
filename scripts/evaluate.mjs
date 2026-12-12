@@ -33,7 +33,7 @@ for (const [i, c] of selected.entries()) {
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "request", request: c.request }),
+      body: JSON.stringify({ mode: "request", request: c.request, ...(c.chat ? { chat: true } : {}) }),
     });
     data = await res.json();
   } catch (err) {
@@ -63,6 +63,9 @@ for (const [i, c] of selected.entries()) {
     `${score.mismatches.length ? "•" : "✓"} ${c.id}: ${score.correct}/${score.decisions} labels match, ${(ms / 1000).toFixed(1)}s${flags ? ` — ${flags}` : ""}`,
   );
   for (const m of score.mismatches) console.log(`     ${m}`);
+  if (c.chat) {
+    console.log(`     chat: ${score.changesFound}/${score.changesExpected} changes flagged, ${score.changesFalse.length} false; ${score.chatQuotesLinked}/${score.chatQuotes} quotes linked to one message`);
+  }
   if (score.vagueMissed.length) console.log(`     vague words missed: ${score.vagueMissed.join(", ")}`);
 }
 
@@ -89,6 +92,14 @@ const rows = [
   ["Hidden instructions quoted as facts", `${summary.forbiddenQuotes}`, `${TARGETS.forbiddenQuotes}`, mark(summary.forbiddenQuotes === 0)],
   ["Labels matching the hand labels", `${summary.statusAccuracy ?? "-"}%`, "info", ""],
   ["Average time per request", `${avgSeconds.toFixed(1)} s`, "< 10 s", mark(avgSeconds < 10)],
+  ...(summary.chatCases
+    ? [
+        ["Chats: changes flagged (later message changes an earlier one)", `${summary.changesFound}/${summary.changesExpected}`, "all", mark(summary.changesFound === summary.changesExpected)],
+        ["Chats: changes flagged that were not real", `${summary.falseChanges}`, "0", mark(summary.falseChanges === 0)],
+        ["Chats: quotes linked to exactly one message", `${summary.chatQuotesLinked}/${summary.chatQuotes}`, "all", mark(summary.chatQuotesLinked === summary.chatQuotes)],
+        ["Chats: decisions backed by 2 or more quotes", `${summary.multiQuoteDecisions}`, "info", ""],
+      ]
+    : []),
 ];
 
 console.log(`\n=== Summary: ${summary.cases} case(s)${errors.length ? `, ${errors.length} error(s)` : ""} ===`);

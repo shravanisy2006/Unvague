@@ -2,7 +2,7 @@
 
 **Live demo:** https://unvague-roan.vercel.app
 
-Paste a client's message from chat or email. Unvague shows what the client actually said, what is vague and what is missing. It builds a brief that never fills a gap with a guess, and it gives you the questions to send back.
+Paste a client's message or a whole WhatsApp chat. Unvague shows what the client actually said, what is vague and what is missing. It builds a brief that never fills a gap with a guess, and it gives you the questions to send back.
 
 Built by **Team Pixels** for the We Code Coders CodeCrafters hackathon (problem statement: *BriefReady: Project Brief Review*).
 
@@ -16,12 +16,43 @@ Built by **Team Pixels** for the We Code Coders CodeCrafters hackathon (problem 
 6. **Brief & checklist:** switch to *"What a guessing AI would write"* to see the invented brief that Unvague refuses to produce.
 7. **Download Kickoff PDF.**
 
+**New in Round 3 (try these too):**
+- **WhatsApp chat:** pick the **WhatsApp chat** sample on Step 1 and press *See the review*. Two **changes** are flagged at once: the budget went from "Budget is 20k" to "Can we do 15k instead", and the order page was put in doubt. Each quote shows the message and time it came from.
+- **Business type:** the café is detected as a *Café / restaurant* job, so the questions include the café's must-have sections (Menu, Location and opening hours…) and café questions (who sends the menu with prices?).
+- **Client answer link:** on Step 3 press **Create client link**, open it, tap a few answers and press **Copy my answers**. Paste the text into Step 4: it is checked like any reply.
+
 ## What makes it different
 
 - **No guessing.** A brief field is filled only from the client's own words or from your answer. Everything else stays **To be confirmed**.
 - **Checked by code, not by trust.** Every quote the AI returns must appear word for word in the client's text, or the claim is dropped. A vague word inside a quote ("ASAP", "modern", "a few") stops it being Confirmed. Code can only lower the AI's confidence, never raise it. The **Checked by code** panel shows each correction.
 - **Before, during and after the project.** It covers the first review (Review, Questions, Kickoff gate), the client's reply (proposed updates, conflicts, new scope, change log) and the handover (checklist by phase, Kickoff PDF).
 - **Private by design.** There is no database and no account. Emails and phone numbers can be hidden before sending. The PDF is built in the browser.
+
+## Round 3: the three improvements (11–14 Dec)
+
+### 1. Import whole chats, several quotes per decision, change flags
+- Paste a **WhatsApp chat export** (`.txt`) or a chat copied as `Name: message` lines. Unvague notices it is a chat, guesses the client (whoever wrote most; you can change it) and reviews **only the client's messages**. Emails and phone numbers are hidden **per message**, before anything is sent.
+- **Supported formats** (day first, as on Indian phones): Android 24-hour `12/01/26, 22:15 - Name: text`, Android 12-hour `12/01/2026, 10:15 pm - Name: text`, iPhone `[12/01/26, 10:15:32 PM] Name: text`, and plain `Name: text` with no dates. Multi-line messages are joined; system lines, `<Media omitted>` and deleted messages are skipped and counted.
+- **Several quotes per decision** (up to 3). Every quote must still be found word for word, and each one links to **the message and the date** it came from.
+- **Change flags:** when a later message changes an earlier one ("Budget is 20k" → "Can we do 15k instead?"), the decision becomes a **Conflict** showing both quotes, and the question asks which one stands. The AI only proposes the earlier phrase; **code accepts it only if both phrases are in the chat and the earlier one really comes first**. The flag shows as resolved once you or the client settle it.
+
+### 2. Client answer link (nothing stored on a server)
+- **Create client link** packs the top 5 questions (blockers first, then business questions), with tap-able options, into the part of the link after `#`, compressed. Browsers never send that part to a server.
+- The client opens `/answer`, picks options or types short answers (max 200 characters each), and presses **Copy my answers**. They send the text back on WhatsApp or email.
+- You paste it into Step 4. It goes through **the same reply checks** as any reply, so a point is Confirmed only in the client's own words; unanswered questions stay **To be confirmed**.
+- **Not tamper-proof:** there is no server signature, so the link carries questions only, never results. An edited or broken link shows a plain error.
+
+### 3. Business-type templates and a 30-case evaluation
+- Five business types: **promotion / limited-time campaign, café / restaurant, school / college / coaching, shopping / e-commerce, service business** (plus *Other*). The type is detected from the client's words by code, shown with the words it was based on, and can be changed.
+- Each type has **must-have sections** (e-commerce: Home, Product listing, Product page, Cart, Checkout and payment, Returns and refund policy, Shipping and delivery info, Contact, Privacy policy). Each is marked *mentioned* (with the client's words) or *not mentioned*, and you can mark it *included* or *not needed*.
+- Up to 3 **business questions** are added (for example e-commerce: payment, delivery area, number of products; school: online admissions, who posts notices; campaign: start and end dates), and any the client already answered are skipped.
+- This part is **plain code, no AI**, so it is instant, works when the AI is down, and its evaluation is exact and repeatable (`npm run eval:templates`: 30 hand-labelled cases, 6 per type, written by Manasvi without seeing the code's output).
+
+### Plan changes since the Round 2 form, and why
+- **PDF and Word briefs are not imported this round.** Chat import, message links and change flags were the harder, more valuable part; we focused on doing those well. PDF/DOCX import is the first item on the roadmap. Text from a PDF can still be pasted.
+- **Templates are by business type, not project type.** While planning Round 3 we saw that the real difference is the client's business (a school site needs admissions and notices; a shop needs cart, checkout and a returns policy), so templates check must-have sections per business. Logos and app features keep the general 9 decisions (sections are skipped when a job has no pages).
+- **Answers come back by copy and paste, not automatically.** Sending them straight back would need a server to store them, which would break "nothing stored". Pasting keeps one path for every reply, with the same checks.
+- **Change flags reuse the existing Conflict status**, so the cards, questions, brief, score and Kickoff gate already handle them correctly.
 
 ## How it works
 
@@ -53,9 +84,11 @@ If Gemini is overloaded or slow, the server retries once and also asks a faster 
    - A rule handles mixed constraints (budget or style words alongside a confirmed item).
    - A one-word quote ("Content") is too thin to confirm anything.
    - A date next to an event ("webinar on 20 Feb") is not a confirmed deadline; the question asks whether it is the event or the due date.
+   - *Content needed* is only Confirmed if actual content is named (text, photos, menu, prices, a brand name…). Added after the 8 Dec false confirmation.
+   - Extra quotes from a chat must each be found, or they are dropped; a change between two messages is accepted only if both phrases are found and in the right order.
    - Missing decisions are filled in as Missing.
    - Every correction goes into the guardrail log.
-3. **Build (code):** a brief filled only from confirmed items, questions ranked by whether they block the start of work (at most 7), a checklist grouped by phase, a Brief Readiness score and the Kickoff gate.
+3. **Build (code):** a brief filled only from confirmed items, questions ranked by whether they block the start of work (at most 7), a checklist grouped by phase, a Brief Readiness score and the Kickoff gate. Then the business type, its must-have sections and up to 3 business questions (no AI).
 4. **Reply pass (code):** the client's reply is checked the same way. Changes are proposed as *answered*, *still vague*, *conflict* or *new scope*. They are applied only when you accept them, and each applied reply is recorded in the change log.
 5. **Export (browser):** a Kickoff & Handoff Summary PDF and Markdown, generated on your device.
 
@@ -65,7 +98,7 @@ If Gemini is overloaded or slow, the server retries once and also asks a faster 
 
 ## Evaluation
 
-There are 12 hand-labelled test requests in `eval/cases.json`. They cover clear and vague requests, contradictions, relative dates, an event date, a quarter deadline, Hinglish, and a hidden prompt-injection instruction. Each run is saved in `eval/results/` (newest in `latest.md`). The AI can vary between runs, so we report every run as it came out.
+There are 16 hand-labelled test requests in `eval/cases.json`: the 12 from Round 2 plus 4 WhatsApp chats added on 12 Dec (budget change, deadline moved, no change at all, Hinglish pages change), labelled before any run. The 30 business-template cases are in `eval/templates/cases.json`. They cover clear and vague requests, contradictions, relative dates, an event date, a quarter deadline, Hinglish, and a hidden prompt-injection instruction. Each run is saved in `eval/results/` (newest in `latest.md`). The AI can vary between runs, so we report every run as it came out.
 
 ### 7 Dec run (10 cases, `gemini-3.5-flash`)
 
@@ -124,13 +157,19 @@ Next: make *Content needed* require the client to say what content (text, photos
 | 8 Dec review | "jaldi se" and "end of Q1" got the event-date question | Both are now vague time words and get the "specific date" question | Unit test; new eval case 12 |
 | 8 Dec review | A one-word quote such as "Content" could count as Confirmed | One-word quotes are lowered to Unclear and logged | Unit test |
 | 8 Dec testing | Gemini overloaded: a new message failed or took ~30 s on the live site | One retry, then the backup model in parallel after 7 s; 40-second limit | Unit tests for each path |
+| 8 Dec evaluation | Webinar: *Content needed* Confirmed from "show the speakers" (the one false confirmation) | *Content needed* needs actual content named; otherwise Unclear and logged | Unit tests (12 Dec) |
+| 8 Dec evaluation | One very clear request (plumber) came back with Deliverables Unclear | Not changed: over-cautious, not a guess; it costs one extra question | Kept in the report |
+| 8 Dec testing | After "Simulate client reply" on the stored café example, the label said "The live AI was busy" | That message now shows only after a live run really failed | Fixed 8 Dec |
 
 Cases 11 (webinar) and 12 (end of Q1) were added to `eval/cases.json` on 8 Dec.
 
 To run the evaluation yourself, start the app with your own key (`npm run dev`), then run this in a second terminal:
 
 ```bash
-node scripts/evaluate.mjs
+node scripts/evaluate.mjs                 # all 16 cases; chats also report change flags and quote links
+node scripts/evaluate.mjs cafe-website gym-logo salon-app-feature fest-poster hackathon-registration tea-blog-posts plumber-very-clear kirana-hinglish hidden-instruction contradictory-pages-budget
+                                          # the same 10 requests as the 7 Dec run, for the old-vs-new table
+npm run eval:templates                    # the 30 business-template cases (no AI, exact)
 ```
 
 ## Run it locally
@@ -139,10 +178,10 @@ node scripts/evaluate.mjs
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (free tier is enough)
 npm run dev                  # http://localhost:3000
-npm test                     # 74 tests: engine, guardrails, AI client, API route, PDF
+npm test                     # 126 tests: engine, guardrails, chats, answer link, templates, AI client, API route, PDF
 ```
 
-All three samples work without an AI key, because they use stored reviews that pass the same checks. `GET /api/health` reports whether the app is up and whether an AI key is set.
+All four samples work without an AI key, because they use stored reviews that pass the same checks. `GET /api/health` reports whether the app is up and whether an AI key is set.
 
 ## Project structure
 
@@ -156,33 +195,39 @@ All three samples work without an AI key, because they use stored reviews that p
 | `src/engine/prompt.ts`, `gemini.ts`, `src/app/api/` | Gemini prompts and client (server only), API and health routes |
 | `src/lib/pdfExport.ts`, `src/lib/pdf/` | Kickoff PDF and Markdown export |
 | `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page, story and footer |
-| `src/data/` | Samples and their stored reviews |
-| `eval/`, `scripts/` | Evaluation cases, runner and reports |
+| `src/data/` | Samples and their stored reviews; `templates.ts` (business types, sections, questions); `sampleChat.ts` |
+| `src/types/briefready.ts` | Round 3 shared contract (business types, chats, answer link) |
+| `src/engine/chat.ts` | WhatsApp parser, client messages, quote-to-message links, change flags |
+| `src/engine/businessType.ts` | Business-type detection, must-have sections, business questions |
+| `src/engine/answerLink.ts`, `src/app/answer/` | Client answer link: pack/unpack, the client's page, answers → reply text |
+| `eval/`, `scripts/` | Evaluation cases, runners and reports (`templates.eval.ts` for the business templates) |
 
 ## Known limitations
 
-- **One message at a time.** A long chat thread or a PDF/DOCX brief has to be pasted as text.
-- **One quote per decision.** If a client states two facts about one decision ("must stay on WordPress" and "no login"), only one is shown as the quote; the other is not lost from the message but is not cited separately.
-- **The client answers outside Unvague.** Their reply is pasted back in by the user.
-- **Same 9 decisions for every job.** A logo and an app share one checklist structure (Pages/Features can be marked not applicable).
+- **No PDF or Word import yet.** Chats and single messages only; text from a PDF can be pasted.
+- **WhatsApp formats:** the three above plus plain `Name: text`. Dates are read day first; other export formats are read as plain chats without dates. Some phones export a `.zip`; unzip it and use `_chat.txt`.
+- **Long chats:** the client's messages are capped at 12,000 characters; the **oldest** messages are left out first (and counted), because later messages are the ones that count.
+- **Change flags depend on the AI noticing the change first.** Code then verifies it, so a flag is never invented, but a change the AI misses is not flagged.
+- **The answer link is not tamper-proof** and holds at most 5 questions. Answers come back by copy and paste, not automatically.
+- **Business types are detected from English words.** A mixed request (a café that also sells online) gets one type; you can change it. Templates apply to websites only.
 - **Rate limit per server instance.** The limit (12 requests a minute per IP) lives in memory, so it resets when Vercel starts a new instance. A shared limit needs a store such as Redis, which we left out to keep "no database".
 - **Free AI tier.** Speed depends on Google's load; on a bad day a review can take 10–20 seconds. The samples never depend on it.
 - **English and Hinglish only** for the vague-word list.
 
 ## Roadmap
 
-**Round 3 (11–14 Dec), promised in our Round 2 submission:**
-1. **Import whole chats and files:** paste a WhatsApp export or upload a PDF/DOCX brief; split by speaker, review only what the client said, link each quote to its message, flag later messages that change earlier ones.
-2. **Client answer link:** a link the client opens to answer the ranked questions; answers come back through the same checks and change log, still with no database (the data travels in the link).
-3. **Project-type templates and a larger evaluation:** website, app, logo and event jobs get their own decisions, questions and checklist items; the evaluation grows to 30 hand-labelled cases.
-
-**After that:** several quotes per decision, a shared rate limit, Hindi and Marathi vague words.
+- PDF and Word brief import.
+- Answers that come back to the freelancer without copy and paste (would need storage, so only with consent).
+- More business types (events, NGOs, portfolios) and Hindi and Marathi detection words.
+- A shared rate limit.
 
 ## Privacy and safety
 
 - Nothing is stored. There is no database and no account; the review lives in your browser tab.
 - The pasted text is sent only to the Gemini API for analysis, and it is never logged.
-- Emails and phone numbers can be replaced with placeholders before the text leaves the browser.
+- Emails and phone numbers can be replaced with placeholders before the text leaves the browser (for chats, in each message).
+- Chats are read in the browser; only the chosen client's messages are sent for review.
+- The client answer link keeps everything after `#`, which browsers never send to a server; the answers page saves and sends nothing.
 - Client text is wrapped as data. Instructions hidden in it are ignored, and every quote is checked by code.
 - Requests are rate-limited per IP address.
 - Security headers on every page: a Content-Security-Policy that only allows this site's own scripts, styles, fonts and API, plus `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict referrer policy, HSTS and a Permissions-Policy that turns off camera, microphone, location and payments.
@@ -210,12 +255,14 @@ From the git history (times in IST). Round 1 plan submitted on 4 Dec.
 | 8 Dec, 16:10 | Redesign after feedback that the tool felt cluttered: guided 5-step tool, landing page, story | Shravani |
 | 8 Dec, 19:20–19:42 | Live site slow or failing when Gemini was overloaded: retry, backup model in parallel, instant stored samples | Shravani |
 | 8 Dec, 21:04–21:46 | Review feedback: event-date and one-word-quote rules; questions ranked by what blocks work; stored/live labels; security headers; animations that pause and stop; darker text; second evaluation (12 cases); specific questions with example options | Shravani |
+| 9 Dec | Round 2 submitted (form, report, three improvements) | Shravani |
+| 12 Dec | Round 3 engine: business-type templates, must-have sections and template eval runner; WhatsApp chat import, several quotes per decision and change flags; client answer link; *Content needed* rule; 4 chat eval cases | Shravani |
 
 ## Team and contributions
 
 | Member | Built |
 | --- | --- |
-| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; 74 tests; the 5-step tool layout, landing page, story and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
+| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; Round 3 engine (chat parser, quote-to-message links, change flags, business-type templates and section checks, answer link and its page, template eval runner); 126 tests; the 5-step tool layout, landing page, story and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
 | **Manasvi Kantanavar** (MIT-WPU Pune) | First versions of every screen: workspace state hook, front page, readiness badge, request panel with quote highlighting and Vague-Word Inspector, decision cards with "I already know this", editable brief, phased checklist, questions panel, client reply panel, export buttons, Assumption Trap, hide-contacts toggle and `/api/health`; research and demo |
 
 ## Disclosures

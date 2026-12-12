@@ -137,3 +137,29 @@ describe("sample chat, end to end", () => {
     expect(ws.changeFlags.find((f) => f.decisionKey === "pages")!.resolved).toBe(false);
   });
 });
+
+describe("Content needed must name real content (8 Dec false confirmation)", () => {
+  const run = (text: string, quote: string) =>
+    applyGuardrails(
+      { decisions: [{ key: "contentNeeded", status: "confirmed", quote, source: "request", note: "", applies: true }], extraVagueTerms: [], newScope: [] },
+      { request: text, reply: null },
+      ["request"],
+    ).find((d) => d.key === "contentNeeded")!;
+
+  it("'show the speakers' is not settled content", () => {
+    expect(run("Webinar page, show the speakers and the agenda", "show the speakers").status).toBe("unclear");
+  });
+
+  it.each(["send photos later", "the menu with prices", "I'll write the About us text"])("'%s' stays confirmed", (q) => {
+    expect(run(`Note: ${q}.`, q).status).toBe("confirmed");
+  });
+});
+
+it("a given brand name counts as content for a logo", () => {
+  const d = applyGuardrails(
+    { decisions: [{ key: "contentNeeded", status: "confirmed", quote: "tea brand called Leafline", source: "request", note: "", applies: true }], extraVagueTerms: [], newScope: [] },
+    { request: "A logo for my tea brand called Leafline", reply: null },
+    ["request"],
+  ).find((x) => x.key === "contentNeeded")!;
+  expect(d.status).toBe("confirmed");
+});

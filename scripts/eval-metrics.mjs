@@ -25,6 +25,9 @@ export function scoreCase(testCase, analysis) {
     falseConfirmations: [], // expected not settled, Unvague said confirmed (the worst error)
     vagueExpected: 0, vagueFound: 0, vagueMissed: [],
     forbiddenQuotes: [],
+    // Chats (Round 3): change flags and quote-to-message links
+    changesExpected: 0, changesFound: 0, changesMissed: [], changesFalse: [],
+    chatQuotes: 0, chatQuotesLinked: 0, multiQuoteDecisions: 0,
   };
 
   for (const key of DECISION_KEYS) {
@@ -77,7 +80,43 @@ export function scoreCase(testCase, analysis) {
       }
     }
   }
+  if (testCase.chat) scoreChat(testCase, analysis, s);
   return s;
+}
+
+/** Positions of each client message inside the joined chat text (blank line between messages). */
+function messageRanges(text) {
+  const ranges = [];
+  let start = 0;
+  for (const part of text.split("\n\n")) {
+    ranges.push([start, start + part.length]);
+    start += part.length + 2;
+  }
+  return ranges;
+}
+
+/** Chat cases: were the expected changes flagged, and does every quote link to one message? */
+function scoreChat(testCase, analysis, s) {
+  const expected = new Set(testCase.changes ?? []);
+  const flagged = new Set(analysis.decisions.filter((d) => d.status === "conflict" && d.conflictQuote).map((d) => d.key));
+  s.changesExpected = expected.size;
+  for (const k of expected) {
+    if (flagged.has(k)) s.changesFound += 1;
+    else s.changesMissed.push(k);
+  }
+  for (const k of flagged) if (!expected.has(k)) s.changesFalse.push(k);
+
+  const ranges = messageRanges(analysis.request);
+  for (const d of analysis.decisions) {
+    const quotes = d.quotes && d.quotes.length ? d.quotes : [d.conflictQuote, d.quote].filter(Boolean);
+    if (quotes.length > 1) s.multiQuoteDecisions += 1;
+    for (const q of quotes) {
+      s.chatQuotes += 1;
+      const inOne = ranges.some(([a, b]) => q.start >= a && q.end <= b);
+      const exact = analysis.request.slice(q.start, q.end) === q.text;
+      if (inOne && exact) s.chatQuotesLinked += 1;
+    }
+  }
 }
 
 /** Adds up per-case scores into the headline numbers. */
@@ -93,6 +132,14 @@ export function summarize(scores) {
     falseConfirmations: sum("falseConfirmations"),
     vagueRecall: pct(sum("vagueFound"), sum("vagueExpected")),
     forbiddenQuotes: sum("forbiddenQuotes"),
+    chatCases: scores.filter((x) => x.changesExpected > 0 || x.chatQuotes > 0).length,
+    changeRecall: pct(sum("changesFound"), sum("changesExpected")),
+    changesFound: sum("changesFound"),
+    changesExpected: sum("changesExpected"),
+    falseChanges: sum("changesFalse"),
+    chatQuotes: sum("chatQuotes"),
+    chatQuotesLinked: sum("chatQuotesLinked"),
+    multiQuoteDecisions: sum("multiQuoteDecisions"),
     counts: {
       decisions: sum("decisions"), correct: sum("correct"),
       quotes: sum("quotes"), quotesValid: sum("quotesValid"),

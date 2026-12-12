@@ -21,6 +21,7 @@ const EVENT_LABEL: Record<GuardrailEvent["kind"], string> = {
   quoteTooShort: "A single word is not enough to confirm it, so Confirmed became Unclear",
   eventDate: "That date is when an event happens, not when the work is due, so Confirmed became Unclear",
   changedLater: "A later message changes an earlier one, so it is a Conflict until you decide",
+  contentNotNamed: "No actual content (text, photos, menu…) is named, so Confirmed became Unclear",
 };
 
 const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
@@ -32,6 +33,7 @@ const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
   quoteTooShort: "lowered to Unclear, a single word is not enough",
   eventDate: "lowered to Unclear, that is an event date, not a due date",
   changedLater: "marked as a change, a later message differs from an earlier one",
+  contentNotNamed: "lowered to Unclear, no actual content is named",
 };
 
 export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePanelProps) {

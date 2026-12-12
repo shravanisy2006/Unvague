@@ -45,3 +45,18 @@ describe("evaluation scoring", () => {
 function cafeSample() {
   return sampleReview.request;
 }
+
+describe("chat scoring (Round 3)", () => {
+  it("counts change flags and quotes linked to one message", async () => {
+    const { sampleChatReview } = await import("@/data/sampleChat");
+    const s = scoreCase({ id: "t", chat: true, request: "", expected: {}, changes: ["constraints", "deadline"] }, sampleChatReview);
+    expect(s.changesExpected).toBe(2);
+    expect(s.changesFound).toBe(1); // constraints
+    expect(s.changesMissed).toEqual(["deadline"]);
+    expect(s.changesFalse).toEqual(["pages"]);
+    expect(s.chatQuotesLinked).toBe(s.chatQuotes);
+    expect(s.multiQuoteDecisions).toBeGreaterThanOrEqual(3);
+    const sum = summarize([s]);
+    expect(sum).toMatchObject({ chatCases: 1, changesFound: 1, changesExpected: 2, falseChanges: 1 });
+  });
+});

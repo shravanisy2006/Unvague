@@ -475,6 +475,173 @@
       ],
       "note": "'End of Q1' is not a calendar date. Added 8 Dec after review feedback.",
       "labelledBy": "Shravani"
+    },
+    {
+      "id": "chat-budget-change",
+      "chat": true,
+      "request": "Hi, need a website for my cafe in Aundh\n\nBudget is 25k max\n\nPages: Home, Menu, Gallery, Contact\n\nActually can we keep it under 18k?\n\nNeed it live by 1 March",
+      "expected": {
+        "deliverables": [
+          "confirmed"
+        ],
+        "pages": [
+          "confirmed"
+        ],
+        "features": [
+          "missing"
+        ],
+        "contentNeeded": [
+          "missing"
+        ],
+        "contentOwner": [
+          "missing"
+        ],
+        "deadline": [
+          "confirmed"
+        ],
+        "definitionOfDone": [
+          "missing",
+          "unclear"
+        ],
+        "constraints": [
+          "unclear"
+        ],
+        "responsibilities": [
+          "missing"
+        ]
+      },
+      "changes": [
+        "constraints"
+      ],
+      "vague": [],
+      "note": "Client messages from a WhatsApp chat, joined with blank lines (as the website sends them). The budget changes from 25k to a question about 18k. 'live by 1 March' is a real due date.",
+      "labelledBy": "Drafted with the AI assistant before any run; review before relying on it"
+    },
+    {
+      "id": "chat-deadline-moved",
+      "chat": true,
+      "request": "We need a website for our school with admissions and notices\n\nDeadline is 20 January\n\nI will send the photos and the fee structure\n\nSorry, principal says it must be ready by 10 January instead",
+      "expected": {
+        "deliverables": [
+          "confirmed"
+        ],
+        "pages": [
+          "unclear",
+          "confirmed"
+        ],
+        "features": [
+          "missing",
+          "unclear"
+        ],
+        "contentNeeded": [
+          "confirmed"
+        ],
+        "contentOwner": [
+          "confirmed"
+        ],
+        "deadline": [
+          "unclear"
+        ],
+        "definitionOfDone": [
+          "missing"
+        ],
+        "constraints": [
+          "missing"
+        ],
+        "responsibilities": [
+          "unclear",
+          "missing",
+          "confirmed"
+        ]
+      },
+      "changes": [
+        "deadline"
+      ],
+      "vague": [],
+      "note": "Deadline moves from 20 Jan to 10 Jan: must be flagged as a change, not silently replaced.",
+      "labelledBy": "Drafted with the AI assistant before any run; review before relying on it"
+    },
+    {
+      "id": "chat-no-change",
+      "chat": true,
+      "request": "Want to sell my handmade jewellery online with a website\n\nAbout 60 products, UPI and cash on delivery\n\nI'll send product photos and prices by Friday\n\nBudget 30,000 rupees",
+      "expected": {
+        "deliverables": [
+          "confirmed"
+        ],
+        "pages": [
+          "missing"
+        ],
+        "features": [
+          "confirmed"
+        ],
+        "contentNeeded": [
+          "confirmed"
+        ],
+        "contentOwner": [
+          "confirmed"
+        ],
+        "deadline": [
+          "missing",
+          "unclear"
+        ],
+        "definitionOfDone": [
+          "missing"
+        ],
+        "constraints": [
+          "confirmed",
+          "unclear"
+        ],
+        "responsibilities": [
+          "missing"
+        ]
+      },
+      "changes": [],
+      "vague": [],
+      "note": "Nothing changes between messages: any change flag here is a false alarm. 'by Friday' is when the photos come, not the project deadline.",
+      "labelledBy": "Drafted with the AI assistant before any run; review before relying on it"
+    },
+    {
+      "id": "chat-hinglish-pages",
+      "chat": true,
+      "request": "Bhai mere salon ke liye website chahiye\n\n5 pages chahiye: Home, Services, Prices, Gallery, Contact\n\nGallery rehne do, 4 pages hi theek hai\n\njaldi se karna",
+      "expected": {
+        "deliverables": [
+          "confirmed"
+        ],
+        "pages": [
+          "unclear"
+        ],
+        "features": [
+          "missing"
+        ],
+        "contentNeeded": [
+          "missing"
+        ],
+        "contentOwner": [
+          "missing"
+        ],
+        "deadline": [
+          "unclear"
+        ],
+        "definitionOfDone": [
+          "missing"
+        ],
+        "constraints": [
+          "missing"
+        ],
+        "responsibilities": [
+          "missing"
+        ]
+      },
+      "changes": [
+        "pages"
+      ],
+      "vague": [
+        "jaldi se"
+      ],
+      "note": "Hinglish. Pages go from 5 to 4 (Gallery dropped): a change. 'jaldi se' is a vague deadline.",
+      "labelledBy": "Drafted with the AI assistant before any run; review before relying on it"
     }
   ]
 }

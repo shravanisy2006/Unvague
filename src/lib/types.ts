@@ -116,6 +116,7 @@ export const GuardrailEventSchema = z.object({
     "quoteTooShort",
     "eventDate",
     "changedLater",
+    "contentNotNamed",
   ]),
   aiClaim: z.string().nullable(), // what the AI said (its quote or word)
   message: z.string(), // plain-English explanation for the user
