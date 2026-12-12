@@ -4,6 +4,7 @@
 
 import { FooterWordmark } from "./FooterWordmark";
 import { HeroDemo } from "./HeroDemo";
+import { HeroLiveCard } from "./Editorial";
 import { PauseWhenHidden } from "./PauseWhenHidden";
 
 const INK = "text-[#0b0b0c]";
@@ -71,9 +72,10 @@ export function Hero() {
           brief out.
         </h1>
 
-        <div className="mt-14 grid gap-10 lg:grid-cols-[1fr_20rem] lg:items-end">
+        <div className="mt-14 grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
           <HeroDemo />
           <div className="space-y-5">
+            <HeroLiveCard />
             <p className="text-base leading-relaxed text-[#0b0b0c]/70">
               Paste a client&apos;s message or a whole WhatsApp chat. Unvague marks every vague word, flags what
               the client changed later, keeps each gap{" "}
@@ -138,10 +140,10 @@ export function HowItWorks() {
 }
 
 const STATS = [
+  { value: "90/90", label: "labels right on the same 10 requests, Round 2 and Round 3 builds" },
   { value: "100%", label: "quotes found word for word" },
-  { value: "0", label: "gaps shown as settled" },
-  { value: "0", label: "hidden instructions followed" },
-  { value: "3.5s", label: "average per request" },
+  { value: "2/2", label: "client changes flagged in chats, 0 false alarms" },
+  { value: "0→92%", label: "business gaps raised to the client, before vs after templates" },
 ];
 
 export function ProofSection() {
@@ -150,19 +152,20 @@ export function ProofSection() {
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
         <p className={LABEL}>Proof</p>
         <h2 className={`mt-5 max-w-3xl font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl ${INK}`}>
-          10 hand-labelled requests. 90 of 90 labels right.
+          Checked on 46 hand-labelled requests.
         </h2>
         <dl className="mt-14 grid grid-cols-2 gap-y-10 lg:grid-cols-4">
           {STATS.map((s) => (
-            <div key={s.label} className="border-l border-black/10 pl-5">
-              <dd className={`font-display text-6xl font-extrabold tracking-[-0.04em] sm:text-7xl ${INK}`}>{s.value}</dd>
-              <dt className="mt-2 font-mono text-xs uppercase tracking-[0.14em] text-[#0b0b0c]/50">{s.label}</dt>
+            <div key={s.label} className="border-l border-black/10 pl-5 pr-3">
+              <dd className={`font-display text-5xl font-extrabold tracking-[-0.04em] sm:text-6xl ${INK}`}>{s.value}</dd>
+              <dt className="mt-2 font-mono text-xs uppercase leading-relaxed tracking-[0.12em] text-[#0b0b0c]/65">{s.label}</dt>
             </div>
           ))}
         </dl>
-        <p className="mt-10 max-w-2xl text-sm text-[#0b0b0c]/50">
-          Includes a logo, an app feature, a poster, Hinglish, a self-contradicting request and a hidden prompt-injection
-          attempt. Run on 7 Dec 2026; full report in the repository.
+        <p className="mt-10 max-w-2xl text-sm text-[#0b0b0c]/65">
+          16 requests read by the AI (a logo, an app feature, a poster, Hinglish, a hidden prompt-injection attempt and 4
+          WhatsApp chats) and 30 business-type cases written and labelled by the second team member.
+          Run on 12 Dec 2026; full reports, including every failure, are in the repository.
         </p>
       </div>
     </section>

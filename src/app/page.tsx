@@ -2,6 +2,8 @@
 // straight away, the walkthrough video (once recorded), how it works and the proof.
 
 import { UnvagueWorkspace } from "@/components/UnvagueWorkspace";
+import { BriefAnatomy } from "@/components/landing/BriefAnatomy";
+import { CapabilitiesSection, GapSection, ProblemSection } from "@/components/landing/Editorial";
 import { DemoVideo, Hero, HowItWorks, LandingNav, ProofSection, SiteFooter, TryItIntro } from "@/components/landing/Landing";
 
 export default function Home() {
@@ -15,6 +17,10 @@ export default function Home() {
           <UnvagueWorkspace />
         </section>
         <DemoVideo />
+        <ProblemSection />
+        <GapSection />
+        <CapabilitiesSection />
+        <BriefAnatomy />
         <HowItWorks />
         <ProofSection />
       </main>
