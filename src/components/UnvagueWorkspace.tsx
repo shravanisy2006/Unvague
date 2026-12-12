@@ -99,6 +99,7 @@ export function UnvagueWorkspace() {
     loadSample,
     retry,
     clearError,
+    reviewedText,
   } = useWorkspace({ hasUnsavedDraft });
 
   // When the AI fails on the café text, the server answers with the stored review
@@ -107,7 +108,7 @@ export function UnvagueWorkspace() {
 
   const selectedDecision =
     selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
-  const alreadyReviewed = draftRequest.trim() === ws.analysis.request.trim();
+  const alreadyReviewed = draftRequest.trim() === reviewedText.trim();
   const gate = kickoffGate(ws);
   const lastRound = ws.changeLog.length > 0 ? ws.changeLog[ws.changeLog.length - 1] : null;
   const stepIndex = STEP_ORDER.indexOf(step);

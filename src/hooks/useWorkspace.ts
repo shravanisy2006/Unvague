@@ -15,7 +15,15 @@ import {
   setApplies,
   setChecklistDone,
   setPendingReply,
+  setBusinessType as engineSetBusinessType,
+  setSectionDecision as engineSetSectionDecision,
+  looksLikeChat,
+  parseChat,
+  guessClient,
+  clientText,
 } from "@/engine";
+import { CHAT_SAMPLE_ID, sampleChatClient, sampleChatRaw, sampleChatReview } from "@/data/sampleChat";
+import type { BusinessType, ClientChatText } from "@/types/briefready";
 import { STORED_SAMPLE_REVIEWS, cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
 import { SAMPLES } from "@/data/samples";
 import type { AnalyzeResponse, DecisionKey, Workspace } from "@/lib/types";
@@ -46,6 +54,8 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
   const [activeSampleId, setActiveSampleId] = useState<string | null>(cafeSample.id);
   const [hideContacts, setHideContacts] = useState<boolean>(true);
   const [maskedCounts, setMaskedCounts] = useState<MaskedCounts | null>(null);
+  // The exact text that produced the current review (a single message, or the raw chat).
+  const [reviewedText, setReviewedText] = useState<string>(cafeSample.request);
 
   const lastFailedActionRef = useRef<(() => Promise<boolean>) | null>(null);
 
@@ -95,6 +105,14 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     setWs((prev) => applyDecidedReplyUpdates(prev));
   }, []);
 
+  const setBusinessType = useCallback((type: BusinessType | null) => {
+    setWs((prev) => engineSetBusinessType(prev, type));
+  }, []);
+
+  const decideSection = useCallback((sectionId: string, decision: "included" | "skipped" | null) => {
+    setWs((prev) => engineSetSectionDecision(prev, sectionId, decision));
+  }, []);
+
   const simulateReply = useCallback(() => {
     if (!cafeSample.reply) return;
     setError(null);
@@ -119,9 +137,40 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     [hideContacts],
   );
 
+  /** A pasted chat → the chosen client's messages (contacts hidden per message, so positions stay right). */
+  const prepareChat = useCallback(
+    (rawText: string, clientName?: string | null): ClientChatText | null => {
+      const transcript = parseChat(rawText);
+      const name = clientName ?? guessClient(transcript);
+      if (!name) return null;
+      let emails = 0;
+      let phones = 0;
+      const masked = hideContacts
+        ? {
+            ...transcript,
+            messages: transcript.messages.map((m) => {
+              const r = maskContactDetails(m.text);
+              emails += r.emails;
+              phones += r.phones;
+              return { ...m, text: r.text };
+            }),
+          }
+        : transcript;
+      setMaskedCounts(emails > 0 || phones > 0 ? { emails, phones } : null);
+      return clientText(masked, name);
+    },
+    [hideContacts],
+  );
+
   const analyzeRequest = useCallback(
-    async (rawText: string): Promise<boolean> => {
-      const prepared = prepareText(rawText);
+    async (rawText: string, clientName?: string | null): Promise<boolean> => {
+      const chat = looksLikeChat(rawText) ? prepareChat(rawText, clientName) : null;
+      const prepared = chat ? { text: chat.text, emails: 0, phones: 0 } : prepareText(rawText);
+      if (chat && !chat.text.trim()) {
+        setError({ message: "No messages from the client were found in this chat. Check who the client is.", retryable: false });
+        lastFailedActionRef.current = null;
+        return false;
+      }
       if (!prepared.text.trim()) {
         setError({ message: "Paste a request first.", retryable: false });
         lastFailedActionRef.current = null;
@@ -137,7 +186,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
           const res = await fetch("/api/analyze", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: "request", request: prepared.text }),
+            body: JSON.stringify({ mode: "request", request: prepared.text, ...(chat ? { chat: true } : {}) }),
           });
           let data: AnalyzeResponse;
           try {
@@ -150,7 +199,8 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
           }
 
           if (data.ok && data.mode === "request") {
-            setWs(createWorkspace(data.analysis));
+            setWs(createWorkspace(data.analysis, chat));
+            setReviewedText(rawText);
             setFromSample(data.fromSample);
             setActiveSampleId(data.analysis.request === cafeSample.request ? cafeSample.id : null);
             lastFailedActionRef.current = null;
@@ -180,7 +230,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
 
       return run();
     },
-    [prepareText],
+    [prepareText, prepareChat],
   );
 
   const analyzeReply = useCallback(
@@ -263,9 +313,17 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
       lastFailedActionRef.current = null;
 
       // Every sample has a stored, code-checked review, so it opens instantly.
+      if (sample.id === CHAT_SAMPLE_ID) {
+        setWs(createWorkspace(sampleChatReview, sampleChatClient));
+        setReviewedText(sampleChatRaw);
+        setFromSample(false);
+        setActiveSampleId(sample.id);
+        return sample.request;
+      }
       const stored = STORED_SAMPLE_REVIEWS[sample.id];
       if (stored) {
         setWs(createWorkspace(stored));
+        setReviewedText(sample.request);
         setFromSample(false);
         setActiveSampleId(sample.id);
         return sample.request;
@@ -312,5 +370,8 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     loadSample,
     retry,
     clearError,
+    reviewedText,
+    setBusinessType,
+    decideSection,
   };
 }

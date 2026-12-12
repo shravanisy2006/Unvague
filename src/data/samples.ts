@@ -1,6 +1,8 @@
 // Sample requests and the sample client reply (module 0c).
 // All fictional. Used for the one-click demo buttons and for testing.
 
+import { sampleChatRaw } from "./sampleChat";
+
 export interface SampleRequest {
   id: string;
   title: string;
@@ -22,6 +24,11 @@ export const SAMPLES: SampleRequest[] = [
     title: "Mobile app feature",
     request:
       "Hey, we want to add a quick booking feature to our salon app. Customers should be able to pick a stylist and a time. Should be user-friendly and work on both Android and iPhone. Need it soon because of the wedding season.",
+  },
+  {
+    id: "whatsapp-chat",
+    title: "WhatsApp chat",
+    request: sampleChatRaw,
   },
   {
     id: "logo",

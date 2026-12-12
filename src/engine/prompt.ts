@@ -46,6 +46,16 @@ ${QUOTE_RULES}
 "extraVagueTerms": words or short phrases copied exactly from the text that are vague and create scope risk, other than these common ones that are already detected: ASAP, quickly, soon, modern, simple, clean, few, some, user-friendly. Return [] if there are none.
 "newScope": always [] for a request.`;
 
+// Extra rules when the text is several client messages from a chat (Improvement 1).
+export const CHAT_RULES = `
+
+This text is several messages from ONE client, in the order they were sent, separated by blank lines. Later messages may change earlier ones.
+- Judge each decision on the LATEST thing the client said about it.
+- "moreQuotes": up to 2 more exact phrases, from other messages, that also support this decision. [] if none.
+- "earlierQuote": if a later message CHANGES or questions what an earlier message said about this decision (for example "budget 20k" and later "can we do 15k?"), copy the earlier phrase exactly here, and put the later phrase in "quote". Otherwise null.`;
+
+export const REQUEST_SYSTEM_CHAT = REQUEST_SYSTEM + CHAT_RULES;
+
 export const REPLY_SYSTEM = `You read a client's REPLY to a freelancer's clarifying questions. Your only job is to report what the reply actually says. You never guess, assume or fill gaps.
 
 ${SAFETY}
@@ -104,6 +114,8 @@ export const AI_JSON_SCHEMA = {
           source: { type: ["string", "null"], description: '"request", "reply", or null when missing' },
           note: { type: "string" },
           applies: { type: "boolean", description: "false only for pages/features that do not fit this kind of job" },
+          moreQuotes: { type: "array", items: { type: "string" }, description: "Chats only: up to 2 more exact phrases" },
+          earlierQuote: { type: ["string", "null"], description: "Chats only: an earlier phrase that the quote changes" },
         },
         required: ["key", "status", "quote", "source", "note", "applies"],
       },

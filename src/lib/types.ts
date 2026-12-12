@@ -3,7 +3,7 @@
 // Zod schemas give us TypeScript types AND runtime checks from one definition.
 
 import { z } from "zod";
-import type { BusinessType, BusinessTypeResult, SectionCheck } from "@/types/briefready";
+import type { BusinessType, BusinessTypeResult, ChangeFlag, ClientChatText, SectionCheck } from "@/types/briefready";
 
 // ---------------------------------------------------------------------------
 // The 9 decisions every request is checked against (from the problem statement)
@@ -65,6 +65,9 @@ export const DecisionItemSchema = z.object({
   // Deadline only: an event named next to the date ("webinar on 20 Feb"), which
   // may be the day of the event rather than the day the work is due.
   eventWord: z.string().nullable().optional(),
+  // Round 3: every verified quote for this decision (the main one first), max 3.
+  // Absent in older stored reviews; use allQuotes() to read it.
+  quotes: z.array(QuoteSchema).optional(),
 });
 export type DecisionItem = z.infer<typeof DecisionItemSchema>;
 
@@ -112,6 +115,7 @@ export const GuardrailEventSchema = z.object({
     "vagueWordNotFound",
     "quoteTooShort",
     "eventDate",
+    "changedLater",
   ]),
   aiClaim: z.string().nullable(), // what the AI said (its quote or word)
   message: z.string(), // plain-English explanation for the user
@@ -144,6 +148,10 @@ export const AiDecisionSchema = z.object({
   note: z.string(),
   // The AI may say Pages/Features don't apply. Code only accepts this for those two.
   applies: z.boolean().optional(),
+  // Round 3 (chats): up to 2 more exact phrases backing the same decision.
+  moreQuotes: z.array(z.string()).max(4).optional(),
+  // Round 3 (chats): an earlier phrase that the later "quote" changes.
+  earlierQuote: z.string().nullable().optional(),
 });
 
 export const AiOutputSchema = z.object({
@@ -165,7 +173,7 @@ const RequestTextSchema = z
 
 export const AnalyzeRequestSchema = z.discriminatedUnion("mode", [
   // Step 1: analyse a new request
-  z.object({ mode: z.literal("request"), request: RequestTextSchema }),
+  z.object({ mode: z.literal("request"), request: RequestTextSchema, chat: z.boolean().optional() }),
   // Step 3: analyse the client's reply against the current review
   z.object({
     mode: z.literal("reply"),
@@ -264,6 +272,9 @@ export interface Workspace {
   business: BusinessTypeResult;
   sections: SectionCheck[]; // empty when the job has no pages (e.g. a logo)
   businessQuestions: ClientQuestion[]; // extra questions for this business type, max 3
+  // Round 3 — chat import (Improvement 1). null for a single pasted message.
+  chat: ClientChatText | null;
+  changeFlags: ChangeFlag[]; // later client messages that change earlier ones
 }
 
 // API responses from POST /api/analyze

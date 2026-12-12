@@ -9,9 +9,10 @@ import { AnalyzeRequestSchema, type AnalyzeResponse } from "@/lib/types";
 import { assembleAnalysis } from "@/engine/analysis";
 import { resolveReply } from "@/engine/replyResolver";
 import { AiError, aiConfigured, generateAiOutput } from "@/engine/gemini";
-import { REPLY_SYSTEM, REQUEST_SYSTEM, replyPrompt, requestPrompt } from "@/engine/prompt";
+import { REPLY_SYSTEM, REQUEST_SYSTEM, REQUEST_SYSTEM_CHAT, replyPrompt, requestPrompt } from "@/engine/prompt";
 import { cafeSample, sampleReplyUpdates, sampleReview } from "@/data/sampleReview";
 import { sameWording } from "@/engine/verifyQuotes";
+import { sampleChatClient, sampleChatReview } from "@/data/sampleChat";
 
 export const maxDuration = 60; // seconds (Vercel Hobby allows up to 60)
 
@@ -56,12 +57,18 @@ export async function POST(request: Request) {
   const isCafe = sameWording(input.request, cafeSample.request);
   const isCafeReply = input.mode === "reply" && isCafe && sameWording(input.reply, cafeSample.reply!);
 
+  // The sample WhatsApp chat has a stored review too (same rules as the café).
+  const isSampleChat = input.mode === "request" && input.chat === true && sameWording(input.request, sampleChatClient.text);
+
   try {
     if (input.mode === "request") {
+      if (isSampleChat && !aiConfigured()) {
+        return json({ ok: true, mode: "request", analysis: sampleChatReview, fromSample: true });
+      }
       if (isCafe && !aiConfigured()) {
         return json({ ok: true, mode: "request", analysis: sampleReview, fromSample: true });
       }
-      const ai = await generateAiOutput(REQUEST_SYSTEM, requestPrompt(input.request));
+      const ai = await generateAiOutput(input.chat ? REQUEST_SYSTEM_CHAT : REQUEST_SYSTEM, requestPrompt(input.request));
       return json({ ok: true, mode: "request", analysis: assembleAnalysis(input.request, ai), fromSample: false });
     }
 
@@ -73,7 +80,10 @@ export async function POST(request: Request) {
     return json({ ok: true, mode: "reply", updates: resolveReply(current, input.reply, ai), fromSample: false });
   } catch (err) {
     const aiErr = err instanceof AiError ? err : new AiError("Something went wrong. Please try again.", true);
-    // Only the café sample has a stored, pre-verified result. We never fake an analysis.
+    // Only the samples have stored, pre-verified results. We never fake an analysis.
+    if (isSampleChat && aiErr.retryable) {
+      return json({ ok: true, mode: "request", analysis: sampleChatReview, fromSample: true });
+    }
     if (isCafe && aiErr.retryable) {
       return input.mode === "request"
         ? json({ ok: true, mode: "request", analysis: sampleReview, fromSample: true })

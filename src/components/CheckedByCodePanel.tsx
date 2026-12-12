@@ -20,6 +20,7 @@ const EVENT_LABEL: Record<GuardrailEvent["kind"], string> = {
   vagueWordNotFound: "Suggested vague word is not in the text",
   quoteTooShort: "A single word is not enough to confirm it, so Confirmed became Unclear",
   eventDate: "That date is when an event happens, not when the work is due, so Confirmed became Unclear",
+  changedLater: "A later message changes an earlier one, so it is a Conflict until you decide",
 };
 
 const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
@@ -30,6 +31,7 @@ const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
   vagueWordNotFound: "suggested vague word ignored, it is not in the text",
   quoteTooShort: "lowered to Unclear, a single word is not enough",
   eventDate: "lowered to Unclear, that is an event date, not a due date",
+  changedLater: "marked as a change, a later message differs from an earlier one",
 };
 
 export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePanelProps) {

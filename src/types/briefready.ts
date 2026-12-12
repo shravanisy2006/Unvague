@@ -54,7 +54,14 @@ export interface SectionCheck {
 // ---------------------------------------------------------------------------
 // Improvement 1: chat import, several quotes per decision, change flags
 // ---------------------------------------------------------------------------
-export type ChatDateFormat = "dd/mm/yy, hh:mm" | "dd/mm/yyyy, hh:mm am/pm" | "[dd/mm/yy, hh:mm:ss]";
+/**
+ * Supported WhatsApp export formats (day first, as on Indian phones):
+ *  - "android":  12/01/26, 22:15 - Name: text      (2- or 4-digit year, 24-hour)
+ *  - "android12": 12/01/26, 10:15 pm - Name: text  (12-hour)
+ *  - "ios":      [12/01/26, 10:15:32 PM] Name: text
+ *  - "plain":    Name: text   (a chat pasted without dates)
+ */
+export type ChatDateFormat = "android" | "android12" | "ios";
 
 export interface ChatMessage {
   id: string; // "m12"
@@ -70,9 +77,16 @@ export interface ChatMessage {
 export interface ChatTranscript {
   format: ChatDateFormat | "plain";
   participants: string[];
-  clientName: string | null; // chosen by the user
-  messages: ChatMessage[];
-  skippedLines: number; // lines we could not read (shown to the user)
+  messages: ChatMessage[]; // every message, from everyone; start/end are -1 until clientText() runs
+  skippedLines: number; // system lines, media and deleted messages we left out (shown to the user)
+}
+
+/** The client's messages joined into one text for the review, with positions per message. */
+export interface ClientChatText {
+  clientName: string;
+  text: string; // client messages in order, separated by blank lines
+  messages: ChatMessage[]; // the client's messages, with start/end inside `text`
+  droppedOldMessages: number; // oldest client messages left out to fit the length limit
 }
 
 /** A verified quote, optionally linked to the chat message it came from. */

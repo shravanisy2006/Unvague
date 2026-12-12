@@ -7,9 +7,12 @@
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
 //   6. a one-word quote ("Content") is too thin to confirm anything (except a deliverable: "website")
 //   7. a date next to an event ("webinar on 20 Feb") is not a confirmed deadline
+//   8. extra quotes (chats) must each be found in the text, else they are dropped
+//   9. a later message that changes an earlier one makes the decision a Conflict,
+//      but only if both phrases are found and the earlier one really comes first
 // Code can only LOWER confidence here, never raise it.
 
-import { DECISION_KEYS, type AiOutput, type DecisionItem, type GuardrailEvent, type TextSource } from "@/lib/types";
+import { DECISION_KEYS, type AiOutput, type DecisionItem, type GuardrailEvent, type Quote, type TextSource } from "@/lib/types";
 import { DECISION_BY_KEY } from "@/lib/decisions";
 import { verifyQuote } from "./verifyQuotes";
 import { eventWordNear } from "./eventDates";
@@ -122,6 +125,60 @@ export function applyGuardrails(
       note = `"${quote.text}" is the ${eventWord} date; when the work must be ready is not said.`;
     }
 
+    // Extra quotes (chats): keep only those really in the text, no overlaps, max 3 in total.
+    const quotes: Quote[] = [quote];
+    for (const extra of suggestion.moreQuotes ?? []) {
+      const q = verifyQuote(sourceText, extra, source);
+      if (!q) {
+        events.push({
+          key,
+          kind: "quoteNotFound",
+          aiClaim: extra,
+          message: `The AI gave "${extra}" as another quote for ${label}. Those words are not in the text, so it was dropped.`,
+        });
+        continue;
+      }
+      if (quotes.length < 3 && !quotes.some((x) => x.start < q.end && q.start < x.end)) quotes.push(q);
+    }
+    quotes.sort((a, b) => a.start - b.start);
+
+    // A later message changes an earlier one: both must be found, earlier first, and different.
+    let conflictQuote: Quote | null = null;
+    if (suggestion.earlierQuote) {
+      const earlier = verifyQuote(sourceText, suggestion.earlierQuote, source);
+      if (!earlier || earlier.end > quote.start || earlier.text.trim().toLowerCase() === quote.text.trim().toLowerCase()) {
+        events.push({
+          key,
+          kind: "quoteNotFound",
+          aiClaim: suggestion.earlierQuote,
+          message: `The AI said "${suggestion.earlierQuote}" was changed later, but that phrase is not in the text before "${quote.text}". Ignored.`,
+        });
+      } else {
+        conflictQuote = earlier;
+        events.push({
+          key,
+          kind: "changedLater",
+          aiClaim: quote.text,
+          message: `The client first wrote "${earlier.text}" and later "${quote.text}" for ${label}. Shown as a change until you decide which one stands.`,
+        });
+        if (!quotes.some((x) => x.start === earlier.start)) quotes.unshift(earlier);
+      }
+    }
+
+    if (conflictQuote) {
+      return {
+        ...base,
+        status: "conflict",
+        confirmedBy: null,
+        quote,
+        conflictQuote,
+        note: `Changed later: first "${conflictQuote.text}", then "${quote.text}".`,
+        vagueTerms: vague,
+        eventWord,
+        quotes: quotes.slice(0, 3),
+      };
+    }
+
     return {
       ...base,
       status,
@@ -130,8 +187,15 @@ export function applyGuardrails(
       note,
       vagueTerms: vague,
       eventWord,
+      quotes,
     };
   });
+}
+
+/** Every verified quote of a decision (older stored reviews only have the main one). */
+export function allQuotes(d: DecisionItem): Quote[] {
+  if (d.quotes && d.quotes.length) return d.quotes;
+  return [d.conflictQuote, d.quote].filter((q): q is Quote => q !== null);
 }
 
 /**

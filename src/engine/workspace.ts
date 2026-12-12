@@ -18,7 +18,8 @@ import { buildQuestions } from "./questions";
 import { linkFlagsToQuestions } from "./analysis";
 import { findVagueTerms } from "./vagueTerms";
 import { businessQuestions, checkSections, detectBusinessType, templatesApply } from "./businessType";
-import type { BusinessType } from "@/types/briefready";
+import type { BusinessType, ClientChatText } from "@/types/briefready";
+import { changeFlags } from "./chat";
 
 /** Decisions as shown on screen: client's words + "applies" choices + pending conflicts + user answers. */
 function effectiveDecisions(
@@ -56,7 +57,7 @@ function effectiveDecisions(
 
 type WorkspaceInput = Omit<
   Workspace,
-  "decisions" | "brief" | "questions" | "readiness" | "business" | "sections" | "businessQuestions" | "businessOverride" | "sectionDecisions"
+  "decisions" | "brief" | "questions" | "readiness" | "business" | "sections" | "businessQuestions" | "businessOverride" | "sectionDecisions" | "chat" | "changeFlags"
 > &
   Partial<Workspace>;
 
@@ -99,6 +100,12 @@ function rebuild(ws: WorkspaceInput): Workspace {
     business,
     sections,
     businessQuestions: extraQuestions,
+    chat: ws.chat ?? null,
+    // Flags come from the client's own words; one is resolved once the user (or a reply) settles it.
+    changeFlags: changeFlags(ws.analysis.decisions, ws.chat?.messages ?? null).map((f) => ({
+      ...f,
+      resolved: decisions.find((d) => d.key === f.decisionKey)?.status === "confirmed",
+    })),
   };
 }
 
@@ -126,9 +133,10 @@ export function describeStatus(d: DecisionItem): string {
 }
 
 /** Start a workspace from a fresh analysis (step 1). */
-export function createWorkspace(analysis: Analysis): Workspace {
+export function createWorkspace(analysis: Analysis, chat: ClientChatText | null = null): Workspace {
   return rebuild({
     analysis,
+    chat,
     userAnswers: {},
     appliesOverrides: {},
     questionEdits: {},
