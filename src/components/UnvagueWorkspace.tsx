@@ -470,6 +470,7 @@ export function UnvagueWorkspace() {
                 onEditQuestion={editQuestion}
                 whatsappText={clientMessage(ws, "chat")}
                 emailText={clientMessage(ws, "email")}
+                ws={ws}
               />
               <div className="mt-5">
                 <ClientLinkButton ws={ws} />

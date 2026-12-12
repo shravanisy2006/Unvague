@@ -1,141 +1,137 @@
 "use client";
 
-// The client's side of the answer link (Improvement 2). Reads the questions from
-// the "#" part of the link, lets the client pick an option or type a short answer,
-// and copies the answers as plain text to send back. Nothing is sent anywhere.
-// First working version by Person A; Person B owns the design from here on.
+// Client answer form (Priority 2): renders up to 5 questions from the URL hash with quick options, short text, and "Copy my answers".
 
-import { useEffect, useState } from "react";
-import { answersToReplyText, decodeAnswerLink, type DecodeResult } from "@/engine/answerLink";
-import { ANSWER_LINK_LIMITS } from "@/types/briefready";
+import { useState } from "react";
+import { answersToReplyText } from "@/engine/answerLink";
+import { DECISION_BY_KEY } from "@/lib/decisions";
+import { ANSWER_LINK_LIMITS, type AnswerLinkPayload } from "@/types/briefready";
 
-export function AnswerForm() {
-  const [state, setState] = useState<DecodeResult | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+interface AnswerFormProps {
+  payload: AnswerLinkPayload;
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    const read = () => {
-      decodeAnswerLink(window.location.hash).then((r) => {
-        if (!cancelled) setState(r);
-      });
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("hashchange", read);
-    };
-  }, []);
+export function AnswerForm({ payload }: AnswerFormProps) {
+  const [answers, setAnswers] = useState<Record<string, string>>(() => payload.answers ?? {});
+  const [copied, setCopied] = useState<boolean>(false);
 
-  if (!state) {
-    return <p className="mx-auto max-w-2xl text-base text-slate-700">Opening the questions…</p>;
-  }
-  if (!state.ok) {
-    return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-red-200 bg-white p-6">
-        <h1 className="text-xl font-semibold text-slate-900">This link could not be opened</h1>
-        <p className="mt-2 text-base text-slate-700">{state.error}</p>
-      </div>
-    );
-  }
-
-  const { payload } = state;
   const replyText = answersToReplyText(payload, answers);
-  const answered = payload.questions.filter((q) => (answers[q.id] ?? "").trim()).length;
 
-  const copy = async () => {
+  function setAnswer(id: string, value: string) {
+    setAnswers((prev) => ({ ...prev, [id]: value }));
+    setCopied(false);
+  }
+
+  async function handleCopy() {
+    if (!replyText) return;
     try {
       await navigator.clipboard.writeText(replyText);
-      setCopied("yes");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 3000);
     } catch {
-      setCopied("failed");
+      setCopied(false);
     }
-  };
+  }
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">Unvague · {payload.project}</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0b0b0c]">A few quick questions before work starts</h1>
-      <p className="mt-3 text-base text-slate-700">
-        Pick an option or type a short answer. Skip anything you are not sure about yet. When you are done, copy your
-        answers and send them back on WhatsApp or email.
-      </p>
-      <p className="mt-2 text-sm text-slate-600">Nothing you type here is saved or sent anywhere by this page.</p>
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-black/10 bg-white p-6 shadow-xs">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/55">
+          Client questions &middot; Nothing stored on a server
+        </p>
+        <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0b0b0c] sm:text-3xl">
+          {payload.project || "Quick project questions"}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-black/70">
+          Pick an option or type a short answer for the questions you know. Leave any blank if you are not sure yet.
+        </p>
+      </div>
 
-      <ol className="mt-8 space-y-5">
-        {payload.questions.map((q, i) => {
-          const value = answers[q.id] ?? "";
-          const set = (v: string) => {
-            setAnswers((prev) => ({ ...prev, [q.id]: v }));
-            setCopied(null);
-          };
+      <ol className="space-y-4">
+        {payload.questions.map((q, index) => {
+          const current = answers[q.id] ?? "";
+          const topicLabel = q.id === "b-sections" ? "Sections" : DECISION_BY_KEY[q.key].label;
+
           return (
-            <li key={q.id} className="rounded-xl border border-slate-200 bg-white p-5">
-              <label htmlFor={`answer-${q.id}`} className="block text-[15px] font-medium leading-relaxed text-slate-900">
-                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0b0b0c] text-xs font-semibold text-white">
-                  {i + 1}
-                </span>
+            <li
+              key={q.id}
+              className="rounded-2xl border border-black/10 bg-white p-5 shadow-xs"
+            >
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-black/55">
+                Question {index + 1} of {payload.questions.length} &middot; {topicLabel}
+              </p>
+              <p className="mt-1.5 text-base font-semibold leading-snug text-[#0b0b0c]">
                 {q.text}
-              </label>
-              {q.options.length ? (
-                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Options for question ${i + 1}`}>
-                  {q.options.map((o) => (
-                    <button
-                      key={o}
-                      type="button"
-                      aria-pressed={value === o}
-                      onClick={() => set(value === o ? "" : o)}
-                      className={`min-h-10 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors ${
-                        value === o ? "bg-[#0b0b0c] text-white ring-[#0b0b0c]" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"
-                      }`}
-                    >
-                      {o}
-                    </button>
-                  ))}
+              </p>
+
+              {q.options.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {q.options.map((opt) => {
+                    const selected = current.trim() === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setAnswer(q.id, selected ? "" : opt)}
+                        className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
+                          selected
+                            ? "bg-[#0b0b0c] text-white"
+                            : "border border-black/15 bg-[#fafaf9] text-[#0b0b0c] hover:bg-[#ffe14d]/40"
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
-              <input
-                id={`answer-${q.id}`}
-                type="text"
-                value={value}
-                maxLength={ANSWER_LINK_LIMITS.maxAnswerChars}
-                onChange={(e) => set(e.target.value)}
-                placeholder={q.options.length ? "Or type your own answer" : "Your answer"}
-                className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
-              />
+
+              <div className="mt-3">
+                <label htmlFor={`answer-input-${q.id}`} className="sr-only">
+                  Your answer for {topicLabel}
+                </label>
+                <input
+                  id={`answer-input-${q.id}`}
+                  type="text"
+                  maxLength={ANSWER_LINK_LIMITS.maxAnswerChars}
+                  value={current}
+                  onChange={(event) => setAnswer(q.id, event.target.value)}
+                  placeholder={q.options.length > 0 ? "Or type your own short answer..." : "Type your short answer..."}
+                  className="w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-[#0b0b0c] placeholder:text-black/45 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
+                />
+              </div>
             </li>
           );
         })}
       </ol>
 
-      <div className="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="rounded-2xl border border-black/10 bg-[#fafaf9] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-[#0b0b0c]">
+              Ready to send back?
+            </p>
+            <p className="text-xs text-black/65">
+              {replyText
+                ? "Press Copy my answers and paste it into WhatsApp or email."
+                : "Answer at least one question above to enable copying."}
+            </p>
+          </div>
           <button
             type="button"
-            onClick={copy}
-            disabled={answered === 0}
-            className="min-h-11 rounded-full bg-[#0b0b0c] px-5 text-sm font-semibold text-white disabled:opacity-40"
+            disabled={!replyText}
+            onClick={() => void handleCopy()}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0b0b0c] px-5 text-sm font-semibold text-white transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Copy my answers
+            {copied ? "Copied! Paste into WhatsApp or email" : "Copy my answers"}
           </button>
-          <span className="text-sm text-slate-700" aria-live="polite">
-            {copied === "yes"
-              ? "Copied. Paste it into WhatsApp or email and send it back."
-              : copied === "failed"
-                ? "Could not copy automatically. Select the text below and copy it."
-                : `${answered} of ${payload.questions.length} answered`}
-          </span>
         </div>
-        {answered > 0 ? (
-          <textarea
-            readOnly
-            value={replyText}
-            aria-label="Your answers as text"
-            rows={Math.min(8, answered + 1)}
-            className="mt-4 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm text-slate-800"
-          />
+
+        {replyText ? (
+          <pre className="mt-4 whitespace-pre-wrap rounded-xl border border-black/10 bg-white p-3.5 font-mono text-xs leading-relaxed text-black/80">
+            {replyText}
+          </pre>
         ) : null}
       </div>
     </div>
