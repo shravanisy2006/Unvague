@@ -2,8 +2,9 @@
 
 // Renders the original request and client reply as sliced React spans (B4), highlighting quotes and underlining vague words.
 
-import { DECISION_BY_KEY } from "@/engine";
+import { allQuotes, DECISION_BY_KEY, formatSentAt, linkQuote } from "@/engine";
 import type { DecisionItem, DecisionKey, Quote, TextSource, VagueFlag } from "@/lib/types";
+import type { ClientChatText } from "@/types/briefready";
 import { VagueWordPopover } from "./VagueWordPopover";
 
 interface RequestPanelProps {
@@ -16,6 +17,8 @@ interface RequestPanelProps {
   onJumpToQuestion: (questionId: string) => void;
   decisions: DecisionItem[];
   onSelectDecision: (key: DecisionKey) => void;
+  chat?: ClientChatText | null;
+  onJumpToMessage?: (messageId: string) => void;
 }
 
 type StatusKind = "confirmed" | "unclear";
@@ -251,6 +254,8 @@ export function RequestPanel({
   onJumpToQuestion,
   decisions,
   onSelectDecision,
+  chat = null,
+  onJumpToMessage,
 }: RequestPanelProps) {
   const missing = decisions.filter((d) => d.applies && d.status === "missing");
   const primaryQuote = selectedDecision?.quote ?? null;
@@ -296,18 +301,40 @@ export function RequestPanel({
       </div>
 
       {selectedDecision ? (
-        <p className="mt-3 text-xs text-slate-600">
-          {primaryQuote ? (
-            <>
-              Highlighting quote for <span className="font-semibold text-slate-900">{selectedLabel}</span>
-              {conflictQuote ? " (and earlier conflicting quote)" : ""}.
-            </>
-          ) : (
-            <>
-              No client quote in the text for <span className="font-semibold text-slate-900">{selectedLabel}</span>.
-            </>
-          )}
-        </p>
+        <div className="mt-3 space-y-2 text-xs text-slate-600">
+          <p>
+            {primaryQuote ? (
+              <>
+                Highlighting quote for <span className="font-semibold text-slate-900">{selectedLabel}</span>
+                {conflictQuote ? " (and earlier conflicting quote)" : ""}.
+              </>
+            ) : (
+              <>
+                No client quote in the text for <span className="font-semibold text-slate-900">{selectedLabel}</span>.
+              </>
+            )}
+          </p>
+          {chat && onJumpToMessage ? (
+            <div className="flex flex-wrap gap-1.5">
+              {allQuotes(selectedDecision).map((q, idx) => {
+                const ref = linkQuote(q, chat.messages);
+                if (!ref.messageId) return null;
+                const timeLabel = ref.sentAt ? formatSentAt({ sentAt: ref.sentAt, rawDate: "" }) : "Message";
+                return (
+                  <button
+                    key={`${q.start}-${idx}`}
+                    type="button"
+                    onClick={() => onJumpToMessage(ref.messageId!)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#fafaf9] px-2.5 py-1 text-[11px] font-medium text-[#0b0b0c] hover:bg-[#ffe14d]/40"
+                  >
+                    <span className="font-mono">{timeLabel}</span>
+                    <span className="max-w-[16rem] truncate italic">&ldquo;{q.text}&rdquo;</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <p className="mt-3 text-xs text-slate-600">
           Click a decision on the right to highlight its quote, or click any underlined word to see why it is vague.

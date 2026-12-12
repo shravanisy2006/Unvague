@@ -13,11 +13,14 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
 import { AssumptionTrapToggle } from "./AssumptionTrapToggle";
 import { BriefEditor } from "./BriefEditor";
+import { ChangeFlagCard } from "./ChangeFlagCard";
+import { ChatImport } from "./ChatImport";
 import { CheckedByCodePanel } from "./CheckedByCodePanel";
 import { ChecklistEditor } from "./ChecklistEditor";
 import { ExportButtons } from "./ExportButtons";
 import { FirstUseTip } from "./FirstUseTip";
 import { KickoffGateCard } from "./KickoffGateCard";
+import { MessageList } from "./MessageList";
 import { ClientLinkButton } from "./ClientLinkButton";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
@@ -72,6 +75,8 @@ export function UnvagueWorkspace() {
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<string | null>(null);
   const [showAssumptionTrap, setShowAssumptionTrap] = useState<boolean>(false);
+  const [selectedClient, setSelectedClient] = useState<string | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
   // false while a stored, code-checked sample review is on screen; true after a live AI run
   const [liveRunFlag, setLiveRun] = useState<boolean>(false);
 
@@ -138,7 +143,7 @@ export function UnvagueWorkspace() {
       return;
     }
     resetSelection();
-    const ok = await analyzeRequest(draftRequest);
+    const ok = await analyzeRequest(draftRequest, selectedClient);
     if (ok) {
       setLiveRun(true);
       goTo("review"); // on failure, stay here so the error shows next to the message
@@ -174,6 +179,13 @@ export function UnvagueWorkspace() {
     setHighlightedQuestionId(null);
     simulateReply();
     setStep("reply");
+  }
+
+  function handleJumpToMessage(messageId: string) {
+    setHighlightedMessageId(messageId);
+    window.setTimeout(() => {
+      document.getElementById(`chat-msg-${messageId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
   }
 
   function handleJumpToQuestion(questionId: string) {
@@ -360,6 +372,15 @@ export function UnvagueWorkspace() {
                 placeholder="Paste an email or WhatsApp message from your client…"
                 aria-describedby="client-request-help"
                 className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
+              />              <ChatImport
+                rawText={draftRequest}
+                selectedClient={selectedClient}
+                onLoadText={(text) => {
+                  setDraftRequest(text);
+                  setSelectedClient(null);
+                }}
+                onSelectClient={setSelectedClient}
+                disabled={loading}
               />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
@@ -408,11 +429,25 @@ export function UnvagueWorkspace() {
                   onJumpToQuestion={handleJumpToQuestion}
                   decisions={ws.decisions}
                   onSelectDecision={(key) => setSelectedDecisionKey(key)}
+                  chat={ws.chat}
+                  onJumpToMessage={handleJumpToMessage}
                 />
+                {ws.chat ? (
+                  <MessageList
+                    chat={ws.chat}
+                    highlightedMessageId={highlightedMessageId}
+                  />
+                ) : null}
                 <KickoffGateCard gate={gate} onJumpToQuestion={handleJumpToQuestion} />
                 <CheckedByCodePanel decisions={ws.decisions} guardrailLog={ws.analysis.guardrailLog} />
               </div>
               <div className="space-y-4 lg:col-span-7">
+                <ChangeFlagCard
+                  flags={ws.changeFlags}
+                  decisions={ws.decisions}
+                  onJumpToMessage={handleJumpToMessage}
+                  onResolve={answer}
+                />
                 <FirstUseTip />
                 <TopQuestionsCard questions={ws.questions} onSeeAll={() => goTo("questions")} />
                 <ReviewPanel
