@@ -6,13 +6,14 @@
 // knows where they are and what comes next.
 
 import { useState } from "react";
-import { clientMessage, kickoffGate } from "@/engine";
+import { clientMessage, kickoffGate, TEMPLATES } from "@/engine";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
 import { AssumptionTrapToggle } from "./AssumptionTrapToggle";
 import { BriefEditor } from "./BriefEditor";
+import { BusinessTypePicker } from "./BusinessTypePicker";
 import { ChangeFlagCard } from "./ChangeFlagCard";
 import { ChatImport } from "./ChatImport";
 import { CheckedByCodePanel } from "./CheckedByCodePanel";
@@ -29,6 +30,7 @@ import { ReplyPanel } from "./ReplyPanel";
 import { RequestPanel } from "./RequestPanel";
 import { ReviewPanel } from "./ReviewPanel";
 import { ReviewProgress } from "./ReviewProgress";
+import { SectionsCard } from "./SectionsCard";
 import { TopQuestionsCard } from "./TopQuestionsCard";
 
 type Step = "message" | "review" | "questions" | "reply" | "brief";
@@ -105,6 +107,8 @@ export function UnvagueWorkspace() {
     loadSample,
     retry,
     clearError,
+    setBusinessType,
+    decideSection,
     reviewedText,
   } = useWorkspace({ hasUnsavedDraft });
 
@@ -381,7 +385,7 @@ export function UnvagueWorkspace() {
                 }}
                 onSelectClient={setSelectedClient}
                 disabled={loading}
-              />
+              />              <BusinessTypePicker value={ws.business} onChange={setBusinessType} />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
                 <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-black/70">
@@ -450,6 +454,11 @@ export function UnvagueWorkspace() {
                 />
                 <FirstUseTip />
                 <TopQuestionsCard questions={ws.questions} onSeeAll={() => goTo("questions")} />
+                <SectionsCard
+                  sections={ws.sections}
+                  businessLabel={TEMPLATES[ws.business.type].label}
+                  onDecide={decideSection}
+                />
                 <ReviewPanel
                   decisions={ws.decisions}
                   readiness={ws.readiness}
