@@ -8,7 +8,11 @@ Built by **Team Pixels** for the We Code Coders CodeCrafters hackathon (problem 
 
 ## Try it in 30 seconds
 
-1. Open the live demo and press **Try the café example**. The **Café website** sample is already loaded as a *stored example* (a saved AI review, checked by the same code); press **Run it live with the AI** to redo it live, or **Paste your own message**: *"Need a modern website for my café. Keep it simple, just a few pages. Can you do it ASAP? Will send photos later."*
+The site has two clearly separate places:
+- **The example** (front page, yellow **EXAMPLE** bar): sample client messages with a stored AI review. The text can't be edited and nothing is saved.
+- **Your workspace** ([/app](https://unvague-roan.vercel.app/app), black **YOUR WORKSPACE** bar): starts empty, no samples, for your own client's message or WhatsApp chat. Your review is saved only in your browser.
+
+1. Open the live demo and scroll to **See it work on an example**. The **Café website** sample is already loaded as a *stored example* (a saved AI review, checked by the same code); press **Run it live with the AI** to redo it live, or open **your workspace** and paste your own message, for example: *"Need a modern website for my café. Keep it simple, just a few pages. Can you do it ASAP? Will send photos later."*
 2. **Review:** 9 project decisions, each marked Confirmed, Unclear or Missing, with the client's exact words. Readiness is **2 / 9 · 23 / 100**. The **Kickoff gate** says *Not ready to start*.
 3. Click an underlined word such as **ASAP** to see why it is vague and which question settles it.
 4. **Questions:** 7 questions, the ones that **block the start** of work first. Copy them as a WhatsApp message or as an email.
@@ -16,7 +20,7 @@ Built by **Team Pixels** for the We Code Coders CodeCrafters hackathon (problem 
 6. **Brief & checklist:** switch to *"What a guessing AI would write"* to see the invented brief that Unvague refuses to produce.
 7. **Download Kickoff PDF.**
 
-**New in Round 3 (try these too):** the quickest way is the **▶ Try the WhatsApp demo** button at the top (or open the site with `#demo` at the end of the link), which opens the chat review with its two changes straight away.
+**New in Round 3 (try these too):** the quickest way is the **▶ See the example** button at the top (or open the site with `#demo` at the end of the link), which opens the chat review with its two changes straight away.
 - **WhatsApp chat:** pick the **WhatsApp chat** sample on Step 1 and press *See the review*. Two **changes** are flagged at once: the budget went from "Budget is 20k" to "Can we do 15k instead", and the order page was put in doubt. Each quote shows the message and time it came from.
 - **Business type:** the café is detected as a *Café / restaurant* job, so the questions include the café's must-have sections (Menu, Location and opening hours…) and café questions (who sends the menu with prices?).
 - **Client answer link:** on Step 3 press **Create client link**, open it, tap a few answers and press **Copy my answers**. Paste the text into Step 4: it is checked like any reply.
@@ -261,7 +265,7 @@ All four samples work without an AI key, because they use stored reviews that pa
 | `src/lib/pdfExport.ts`, `src/lib/pdf/` | Kickoff PDF and Markdown export |
 | `src/app/privacy/`, `src/app/terms/`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx` | Privacy and Terms pages, 404 page, share preview picture |
 | `.github/workflows/` | `ci.yml` runs lint, type check, tests, the template evaluation and a build on every push and pull request; `keep-warm.yml` pings the site |
-| `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page and footer |
+| `src/components/`, `src/hooks/`, `src/app/page.tsx`, `src/app/app/` | All screens: the 5-step tool, landing page (with the example) and footer; `/app` is the user's own workspace |
 | `src/data/` | Samples and their stored reviews; `templates.ts` (business types, sections, questions); `sampleChat.ts` |
 | `src/types/briefready.ts` | Round 3 shared contract (business types, chats, answer link) |
 | `src/engine/chat.ts` | WhatsApp parser, client messages, quote-to-message links, change flags |

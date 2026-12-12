@@ -2,6 +2,7 @@
 // highlighter accent, and a "blur → focus" motif: vague words start out of focus
 // and sharpen once they become a clear question.
 
+import Link from "next/link";
 import { ProofTabs } from "./ProofTabs";
 import { FooterWordmark } from "./FooterWordmark";
 import { HeroDemo } from "./HeroDemo";
@@ -13,15 +14,15 @@ const LABEL = "font-mono text-xs uppercase tracking-[0.2em] text-[#0b0b0c]/50";
 
 export function LandingNav() {
   const links = [
-    { href: "#how", label: "How it works" },
-    { href: "#proof", label: "Proof" },
-    { href: "#demo", label: "Demo" },
+    { href: "/#example", label: "Example" },
+    { href: "/#how", label: "How it works" },
+    { href: "/#proof", label: "Proof" },
   ];
   return (
     <nav aria-label="Main" className="sticky top-0 z-40 border-b border-black/10 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
-        <a
-          href="#top"
+        <Link
+          href="/"
           aria-label="Unvague: vague to unvague"
           className={`logo-link flex items-baseline gap-2 font-display text-xl font-bold tracking-tight ${INK}`}
         >
@@ -35,23 +36,23 @@ export function LandingNav() {
             <span className="relative z-10">unvague</span>
             <span className="logo-mark absolute inset-x-[-0.12em] bottom-[0.06em] z-0 h-[0.45em] origin-left bg-[#ffe14d]" />
           </span>
-        </a>
+        </Link>
         <div className="flex items-center gap-6">
           {links.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
               className="hidden font-mono text-xs uppercase tracking-[0.18em] text-[#0b0b0c]/55 transition-colors hover:text-[#0b0b0c] sm:inline"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
-          <a
-            href="#try"
+          <Link
+            href="/app"
             className="rounded-full bg-[#0b0b0c] px-4 py-2 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
           >
-            Try it
-          </a>
+            Open workspace
+          </Link>
         </div>
       </div>
     </nav>
@@ -88,14 +89,14 @@ export function Hero() {
                 href="#demo"
                 className="rounded-full bg-[#0b0b0c] px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
               >
-                ▶ Try the WhatsApp demo
+                ▶ See the example
               </a>
-              <a
-                href="#try"
+              <Link
+                href="/app"
                 className="rounded-full px-5 py-3 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-black/[0.03]"
               >
-                Paste your own
-              </a>
+                Use it on your client →
+              </Link>
             </div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0b0b0c]/45">No sign-up · nothing stored · free</p>
           </div>
@@ -177,13 +178,24 @@ export function ProofSection() {
 export function TryItIntro() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-8">
-      <p className={LABEL}>Try it · no sign-up</p>
-      <h2 className={`mt-4 font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl ${INK}`}>
-        Start with a real café request.
-      </h2>
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-black/70">
-        Press &ldquo;See the review&rdquo; to see it reviewed in five steps, or paste your own client&apos;s message.
-      </p>
+      <p className={LABEL}>Example · sample data</p>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h2 className={`font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl ${INK}`}>
+            See it work on an example.
+          </h2>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-black/70">
+            Pick a sample client message and walk through all five steps. When you have a real client, use your own
+            workspace instead.
+          </p>
+        </div>
+        <Link
+          href="/app"
+          className="inline-flex min-h-11 items-center rounded-full bg-[#0b0b0c] px-5 text-sm font-semibold text-white hover:bg-black/80"
+        >
+          Use it on your own client →
+        </Link>
+      </div>
     </div>
   );
 }
@@ -194,7 +206,8 @@ const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] 
   {
     title: "Product",
     links: [
-      { label: "Try it", href: "#try" },
+      { label: "Open workspace", href: "/app" },
+      { label: "Example", href: "/#example" },
       { label: "How it works", href: "#how" },
       { label: "Proof", href: "#proof" },
     ],
@@ -222,9 +235,9 @@ export function SiteFooter() {
           <div>
             <p className="font-display text-lg font-bold">Have a vague client message?</p>
             <p className="mt-1 text-sm text-white/75">Paste a message or a whole WhatsApp chat. No sign-up.</p>
-            <a href="#try" className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[#ffe14d] px-4 text-sm font-semibold text-[#0b0b0c] hover:bg-[#ffd400]">
-              Review a message
-            </a>
+            <Link href="/app" className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[#ffe14d] px-4 text-sm font-semibold text-[#0b0b0c] hover:bg-[#ffd400]">
+              Open your workspace
+            </Link>
           </div>
           <div>
             <p className="font-display text-lg font-bold">Let the client answer</p>

@@ -46,10 +46,12 @@ export interface UseWorkspaceOptions {
   screenState?: SavedScreenState;
   /** Called once if a saved review was restored from this browser. */
   onRestore?: (screen: SavedScreenState) => void;
+  /** false for the front-page example: never read, write or warn about saved work. Default true. */
+  persist?: boolean;
 }
 
 export function useWorkspace(options: UseWorkspaceOptions = {}) {
-  const { hasUnsavedDraft = false, screenState, onRestore } = options;
+  const { hasUnsavedDraft = false, screenState, onRestore, persist = true } = options;
 
   const [ws, setWs] = useState<Workspace>(() => createWorkspace(sampleReview));
   const [loadingAction, setLoadingAction] = useState<LoadingAction>(null);
@@ -93,6 +95,10 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
   useEffect(() => {
     // Read after the first paint, so the server-rendered page and the browser agree.
     const id = window.setTimeout(() => {
+      if (!persist) {
+        setRestoreChecked(true); // the example never touches the saved review
+        return;
+      }
       const saved = loadSaved();
       if (saved) {
         setWs(saved.ws);
@@ -106,7 +112,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
       setRestoreChecked(true);
     }, 0);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [persist]);
 
   useEffect(() => {
     if (!restoreChecked || !canSave) return; // never overwrite a saved review before it was read
@@ -127,7 +133,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
   }, [restoreChecked, canSave, hasUnsavedWork, ws, reviewedText, fromSample, activeSampleId, hideContacts, screenState]);
 
   useEffect(() => {
-    if (!hasUnsavedWork || canSave) return; // saved in this browser, so leaving loses nothing
+    if (!persist || !hasUnsavedWork || canSave) return; // saved in this browser (or just the example), so leaving loses nothing
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -136,7 +142,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedWork, canSave]);
+  }, [persist, hasUnsavedWork, canSave]);
 
   const answer = useCallback((key: DecisionKey, text: string) => {
     setWs((prev) => applyUserAnswer(prev, key, text));
@@ -442,6 +448,8 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
 export interface SavedScreenState {
   draft: string;
   liveRun: boolean;
+  /** Own workspace: true once the user's own message was reviewed (older saves: treated as true). */
+  reviewed?: boolean;
 }
 
 const SAVE_KEY = "unvague-saved-review";

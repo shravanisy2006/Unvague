@@ -5,6 +5,8 @@
 // "what to do here" line and a Next button, so a first-time visitor always
 // knows where they are and what comes next.
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { clientMessage, detectBusinessType, kickoffGate, TEMPLATES } from "@/engine";
 import type { BusinessType, BusinessTypeResult } from "@/types/briefready";
@@ -43,7 +45,7 @@ const STEP_INFO: Record<Step, { label: string; title: string; help: string }> = 
   message: {
     label: "Message",
     title: "The client's message",
-    help: "Paste a client's message, a whole WhatsApp chat, or upload a WhatsApp .txt export. Or pick a sample. Then press Review.",
+    help: "Paste a client's message or a whole WhatsApp chat, or upload a WhatsApp .txt export. Then press Review.",
   },
   review: {
     label: "Review",
@@ -72,8 +74,16 @@ const PRIMARY =
 const SECONDARY =
   "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-40";
 
-export function UnvagueWorkspace() {
-  const [draftRequest, setDraftRequest] = useState<string>(cafeSample.request);
+/**
+ * mode "example": the front-page example. Sample messages only, nothing typed, nothing saved.
+ * mode "own": the user's own workspace (/app). Starts empty, saved in this browser, no samples.
+ */
+export function UnvagueWorkspace({ mode = "own" }: { mode?: "example" | "own" }) {
+  const isExample = mode === "example";
+  const router = useRouter();
+  const [draftRequest, setDraftRequest] = useState<string>(isExample ? cafeSample.request : "");
+  // Own workspace: steps 2–5 open only once the user's own message has been reviewed.
+  const [hasOwnReview, setHasOwnReview] = useState<boolean>(false);
   const [step, setStep] = useState<Step>("message");
   const [selectedDecisionKey, setSelectedDecisionKey] = useState<DecisionKey | null>(null);
   const [selectedFlag, setSelectedFlag] = useState<VagueFlag | null>(null);
@@ -84,14 +94,21 @@ export function UnvagueWorkspace() {
   // false while a stored, code-checked sample review is on screen; true after a live AI run
   const [liveRunFlag, setLiveRun] = useState<boolean>(false);
 
-  const hasUnsavedDraft = draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
+  // The example never saves. In your own workspace, any typed message or finished review is worth keeping.
+  const hasUnsavedDraft = isExample ? false : draftRequest.trim().length > 0 || hasOwnReview;
 
   // Saved in this browser with the review, so a refresh brings everything back.
-  const screenState = useMemo(() => ({ draft: draftRequest, liveRun: liveRunFlag }), [draftRequest, liveRunFlag]);
-  const handleRestore = useCallback((saved: { draft: string; liveRun: boolean }) => {
+  const screenState = useMemo(
+    () => ({ draft: draftRequest, liveRun: liveRunFlag, reviewed: hasOwnReview }),
+    [draftRequest, liveRunFlag, hasOwnReview],
+  );
+  const handleRestore = useCallback((saved: { draft: string; liveRun: boolean; reviewed?: boolean }) => {
+    const reviewed = saved.reviewed !== false;
     setDraftRequest(saved.draft);
     setLiveRun(saved.liveRun);
-    setStep("review");
+    setHasOwnReview(reviewed);
+    // A message that was typed but never reviewed comes back on Step 1, not as someone else's review.
+    setStep(reviewed ? "review" : "message");
   }, []);
 
   const {
@@ -122,10 +139,17 @@ export function UnvagueWorkspace() {
     reviewedText,
     canSave,
     clearSaved,
-  } = useWorkspace({ hasUnsavedDraft, screenState, onRestore: handleRestore });
+  } = useWorkspace({
+    hasUnsavedDraft,
+    screenState,
+    onRestore: handleRestore,
+    persist: !isExample,
+  });
 
   const handleClearSaved = () => {
     clearSaved();
+    setDraftRequest(isExample ? cafeSample.request : "");
+    setHasOwnReview(false);
     setSelectedDecisionKey(null);
     setSelectedFlag(null);
     setShowAssumptionTrap(false);
@@ -138,7 +162,8 @@ export function UnvagueWorkspace() {
 
   const selectedDecision =
     selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
-  const alreadyReviewed = draftRequest.trim() === reviewedText.trim();
+  // In your own workspace only your own review counts (the starting café sample does not).
+  const alreadyReviewed = (isExample || hasOwnReview) && draftRequest.trim() === reviewedText.trim();
   // Business type shown on Step 1. Before a review it is guessed from the text being typed
   // (or picked by hand, then applied when Review is pressed); after it, it is the review's own.
   const [pendingType, setPendingType] = useState<BusinessType | null>(null);
@@ -185,6 +210,7 @@ export function UnvagueWorkspace() {
       if (pendingType) setBusinessType(pendingType); // the type picked by hand before Review
       setPendingType(null);
       setLiveRun(true);
+      setHasOwnReview(true);
       goTo("review"); // on failure, stay here so the error shows next to the message
     }
   }
@@ -202,10 +228,11 @@ export function UnvagueWorkspace() {
   const openDemo = useEffectEvent(() => {
     const demo = SAMPLES.find((x) => x.id === CHAT_SAMPLE_ID);
     if (!demo) return;
-    window.history.replaceState(null, "", "#try");
+    window.history.replaceState(null, "", "#example");
     void handleSelectSample(demo.id, demo.request).then(() => goTo("review"));
   });
   useEffect(() => {
+    if (!isExample) return; // the demo link opens the example, never the user's own workspace
     let timer = 0;
     const check = () => {
       // Runs just after a saved review is restored, so the demo wins when asked for.
@@ -217,7 +244,7 @@ export function UnvagueWorkspace() {
       window.clearTimeout(timer);
       window.removeEventListener("hashchange", check);
     };
-  }, []);
+  }, [isExample]);
 
   async function handleRunLive() {
     resetSelection();
@@ -227,6 +254,10 @@ export function UnvagueWorkspace() {
   }
 
   function handlePasteOwn() {
+    if (isExample) {
+      router.push("/app"); // your own messages go in your own workspace
+      return;
+    }
     setDraftRequest("");
     goTo("message");
     window.setTimeout(() => document.getElementById("client-request-input")?.focus(), 350);
@@ -283,21 +314,46 @@ export function UnvagueWorkspace() {
         id="unvague-app"
         className="scroll-mt-20 rounded-2xl border border-black/10 bg-white shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]"
       >
+        {/* Which place this is: the example, or the user's own workspace */}
+        {isExample ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-t-2xl border-b border-black/10 bg-[#ffe14d] px-4 py-2.5 sm:px-5">
+            <p className="text-xs font-semibold text-[#0b0b0c]">
+              <span className="mr-2 rounded bg-[#0b0b0c] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.14em] text-[#ffe14d]">EXAMPLE</span>
+              Sample client messages with a stored AI review. Nothing here is saved.
+            </p>
+            <Link href="/app" className="text-xs font-semibold text-[#0b0b0c] underline underline-offset-2">
+              Use it on your own client →
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-t-2xl bg-[#0b0b0c] px-4 py-2.5 sm:px-5">
+            <p className="text-xs font-semibold text-white">
+              <span className="mr-2 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] tracking-[0.14em] text-[#0b0b0c]">YOUR WORKSPACE</span>
+              {canSave ? "Saved only in this browser. Nothing is stored on our server." : "Nothing is stored on our server."}
+            </p>
+            <Link href="/#example" className="text-xs font-medium text-white/80 underline underline-offset-2 hover:text-white">
+              See the example
+            </Link>
+          </div>
+        )}
         {/* App bar: steps + score */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-[#fafaf9] px-4 py-3 sm:px-5">
           <nav aria-label="Steps" className="-mx-1">
             <ol className="flex items-center gap-0.5 px-1 sm:gap-1">
               {STEP_ORDER.map((s, i) => {
                 const active = s === step;
+                const locked = !isExample && !hasOwnReview && s !== "message";
                 return (
                   <li key={s} className="flex items-center">
                     <button
                       type="button"
                       onClick={() => goTo(s)}
+                      disabled={locked}
+                      title={locked ? "Review a message first" : undefined}
                       aria-current={active ? "step" : undefined}
-                      aria-label={`Step ${i + 1}: ${STEP_INFO[s].label}${badge[s] ? ` (${badge[s]})` : ""}`}
+                      aria-label={`Step ${i + 1}: ${STEP_INFO[s].label}${badge[s] && !locked ? ` (${badge[s]})` : ""}`}
                       className={`flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2.5 sm:px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] ${
-                        active ? "bg-[#0b0b0c] text-white" : "text-black/70 hover:bg-black/[0.05] hover:text-black"
+                        active ? "bg-[#0b0b0c] text-white" : "text-black/70 hover:bg-black/[0.05] hover:text-black disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                       }`}
                     >
                       <span
@@ -308,7 +364,7 @@ export function UnvagueWorkspace() {
                         {i + 1}
                       </span>
                       <span className={active ? "" : "hidden sm:inline"}>{STEP_INFO[s].label}</span>
-                      {badge[s] ? (
+                      {badge[s] && !locked ? (
                         <span className={`hidden font-mono text-[11px] sm:inline ${active ? "text-white/70" : "text-black/70"}`}>{badge[s]}</span>
                       ) : null}
                     </button>
@@ -324,7 +380,7 @@ export function UnvagueWorkspace() {
                 <DeltaPill delta={scoreDelta(lastRound)} />
               </span>
             ) : null}
-            <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} />
+            {isExample || hasOwnReview ? <ReadinessBadge readiness={ws.readiness} decisions={ws.decisions} /> : null}
           </div>
         </div>
 
@@ -334,7 +390,10 @@ export function UnvagueWorkspace() {
             Step {stepIndex + 1} of {STEP_ORDER.length}
           </p>
           <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0b0b0c] sm:text-3xl">{STEP_INFO[step].title}</h3>
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-black/70">{STEP_INFO[step].help}</p>
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-black/70">{isExample && step === "message"
+              ? "Pick a sample client message, then press See the review to walk through all five steps."
+              : STEP_INFO[step].help}
+          </p>
           {step !== "message" ? (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-[#fafaf9] px-3.5 py-2.5 ring-1 ring-black/5">
               {liveRun ? (
@@ -351,7 +410,7 @@ export function UnvagueWorkspace() {
                 </span>
               )}
               <span className="flex flex-wrap gap-2 sm:ml-auto">
-                {!liveRun ? (
+                {!liveRun && isExample ? (
                   <button
                     type="button"
                     onClick={() => void handleRunLive()}
@@ -366,7 +425,7 @@ export function UnvagueWorkspace() {
                   onClick={handlePasteOwn}
                   className="min-h-9 rounded-full bg-[#0b0b0c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-black/80"
                 >
-                  Paste your own message →
+                  {isExample ? "Use your own message →" : "Review a new message"}
                 </button>
               </span>
               {canSave ? (
@@ -404,8 +463,9 @@ export function UnvagueWorkspace() {
         <div className="px-5 py-6 sm:px-7">
           {step === "message" ? (
             <form onSubmit={handleSubmit} aria-busy={loading} className="max-w-3xl">
+              {isExample ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-black/70">Samples:</span>
+                <span className="text-xs font-medium text-black/70">Pick an example:</span>
                 {SAMPLES.map((sample) => {
                   const isActive = activeSampleId === sample.id && draftRequest.trim().length > 0;
                   return (
@@ -422,28 +482,41 @@ export function UnvagueWorkspace() {
                     </button>
                   );
                 })}
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handlePasteOwn}
-                  className="min-h-10 rounded-full bg-[#ffe14d] px-4 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-[#ffda1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c] disabled:opacity-50 sm:ml-auto"
-                >
-                  Try my own message
-                </button>
               </div>
+              ) : (
+                <p className="text-xs text-black/70">
+                  First time here?{" "}
+                  <Link href="/#example" className="font-medium text-[#0b0b0c] underline underline-offset-2">
+                    See a worked example
+                  </Link>{" "}
+                  before pasting your own.
+                </p>
+              )}
 
               <label htmlFor="client-request-input" className="mt-5 block text-sm font-semibold text-[#0b0b0c]">
-                Client message
+                {isExample ? "Example client message" : "Your client's message or chat"}
               </label>
               <textarea
                 id="client-request-input"
                 rows={6}
                 value={draftRequest}
                 onChange={(event) => setDraftRequest(event.target.value)}
+                readOnly={isExample}
                 placeholder="Paste an email or WhatsApp message from your client…"
                 aria-describedby="client-request-help"
-                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15"
-              />              <ChatImport
+                className="mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] leading-relaxed text-[#0b0b0c] placeholder:text-black/50 focus:border-[#0b0b0c] focus:outline-none focus:ring-2 focus:ring-black/15 read-only:bg-[#fafaf9] read-only:text-black/80"
+              />
+              {isExample ? (
+                <p className="mt-2 text-xs text-black/70">
+                  Example text can&apos;t be edited here. To review your own client&apos;s message,{" "}
+                  <Link href="/app" className="font-medium text-[#0b0b0c] underline underline-offset-2">
+                    open your workspace
+                  </Link>
+                  .
+                </p>
+              ) : null}
+              {isExample ? null : (
+              <ChatImport
                 rawText={draftRequest}
                 selectedClient={selectedClient}
                 onLoadText={(text) => {
@@ -452,7 +525,9 @@ export function UnvagueWorkspace() {
                 }}
                 onSelectClient={setSelectedClient}
                 disabled={loading}
-              />              <BusinessTypePicker value={draftType} onChange={handlePickType} />
+              />
+              )}
+              <BusinessTypePicker value={draftType} onChange={handlePickType} />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>
                   Nothing is stored on our server. The text is sent to Google Gemini (free tier) for the review, so

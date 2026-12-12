@@ -13,9 +13,9 @@ export default function Home() {
       <LandingNav />
       <main>
         <Hero />
-        <section id="try" aria-label="Try Unvague" className="scroll-mt-16 border-t border-black/10 bg-[#f6f6f4]">
+        <section id="example" aria-label="Example" className="scroll-mt-16 border-t border-black/10 bg-[#f6f6f4]">
           <TryItIntro />
-          <UnvagueWorkspace />
+          <UnvagueWorkspace mode="example" />
         </section>
         <DemoVideo />
         <ProblemSection />

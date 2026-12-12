@@ -3,6 +3,7 @@
 // yellow highlighter accent; hairline rules; one small ScopeMarker figure on the live card. All numbers and
 // quotes come from the real sample chat run through the real engine.
 
+import Link from "next/link";
 import { ScopeMarker } from "@/components/ScopeMarker";
 import type { ReactNode } from "react";
 import { createWorkspace } from "@/engine/workspace";
@@ -175,8 +176,8 @@ const CAPABILITIES: { tag: string; title: ReactNode; body: string; href: string;
       </>
     ),
     body: "Café, school, shop, service or campaign: each has its must-have sections and its own questions. Cart and returns policy for a shop, admissions and notices for a school.",
-    href: "#try",
-    cta: "Try your own message",
+    href: "/app",
+    cta: "Try it on your own client",
   },
   {
     tag: "Client answer link",
@@ -186,8 +187,8 @@ const CAPABILITIES: { tag: string; title: ReactNode; body: string; href: string;
       </>
     ),
     body: "Send a link with the top questions and tap-able options. The client copies their answers back, and they are checked like any reply. Nothing is stored on a server.",
-    href: "#try",
-    cta: "Make a link in step 3",
+    href: "/#example",
+    cta: "See it in the example, step 3",
   },
 ];
 
@@ -210,9 +211,9 @@ export function CapabilitiesSection() {
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0b0b0c]/65">{c.tag}</p>
               <h3 className={`mt-4 ${SERIF} text-4xl leading-[1.05] ${INK}`}>{c.title}</h3>
               <p className="mt-4 flex-1 text-sm leading-relaxed text-[#0b0b0c]/75">{c.body}</p>
-              <a href={c.href} className="mt-6 text-sm font-semibold text-[#0b0b0c] underline-offset-4 hover:underline">
+              <Link href={c.href} className="mt-6 text-sm font-semibold text-[#0b0b0c] underline-offset-4 hover:underline">
                 {c.cta} →
-              </a>
+              </Link>
             </article>
           ))}
         </div>
