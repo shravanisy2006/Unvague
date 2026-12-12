@@ -6,7 +6,8 @@
 // knows where they are and what comes next.
 
 import { useCallback, useMemo, useState } from "react";
-import { clientMessage, kickoffGate, TEMPLATES } from "@/engine";
+import { clientMessage, detectBusinessType, kickoffGate, TEMPLATES } from "@/engine";
+import type { BusinessType, BusinessTypeResult } from "@/types/briefready";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -41,7 +42,7 @@ const STEP_INFO: Record<Step, { label: string; title: string; help: string }> = 
   message: {
     label: "Message",
     title: "The client's message",
-    help: "Paste one message from WhatsApp or email, or pick a sample. Then press Review.",
+    help: "Paste a client's message, a whole WhatsApp chat, or upload a WhatsApp .txt export. Or pick a sample. Then press Review.",
   },
   review: {
     label: "Review",
@@ -137,6 +138,19 @@ export function UnvagueWorkspace() {
   const selectedDecision =
     selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
   const alreadyReviewed = draftRequest.trim() === reviewedText.trim();
+  // Business type shown on Step 1. Before a review it is guessed from the text being typed
+  // (or picked by hand, then applied when Review is pressed); after it, it is the review's own.
+  const [pendingType, setPendingType] = useState<BusinessType | null>(null);
+  const draftType: BusinessTypeResult = alreadyReviewed
+    ? ws.business
+    : pendingType
+      ? { type: pendingType, source: "user", matchedWords: [] }
+      : detectBusinessType(draftRequest);
+  const handlePickType = (type: BusinessType | null) => {
+    if (alreadyReviewed) setBusinessType(type);
+    else setPendingType(type);
+  };
+
   // Core questions, then the extra ones for this business type (Improvement 3).
   const allQuestions = [...ws.questions, ...ws.businessQuestions];
   const gate = kickoffGate(ws);
@@ -167,6 +181,8 @@ export function UnvagueWorkspace() {
     resetSelection();
     const ok = await analyzeRequest(draftRequest, selectedClient);
     if (ok) {
+      if (pendingType) setBusinessType(pendingType); // the type picked by hand before Review
+      setPendingType(null);
       setLiveRun(true);
       goTo("review"); // on failure, stay here so the error shows next to the message
     }
@@ -174,6 +190,7 @@ export function UnvagueWorkspace() {
 
   async function handleSelectSample(sampleId: string, sampleText: string) {
     setDraftRequest(sampleText);
+    setPendingType(null);
     resetSelection();
     setLiveRun(false);
     await loadSample(sampleId);
@@ -181,7 +198,8 @@ export function UnvagueWorkspace() {
 
   async function handleRunLive() {
     resetSelection();
-    const ok = await analyzeRequest(ws.analysis.request);
+    // The text that was reviewed (for a chat, the whole chat, so its messages and dates stay linked).
+    const ok = await analyzeRequest(reviewedText);
     if (ok) setLiveRun(true);
   }
 
@@ -411,7 +429,7 @@ export function UnvagueWorkspace() {
                 }}
                 onSelectClient={setSelectedClient}
                 disabled={loading}
-              />              <BusinessTypePicker value={ws.business} onChange={setBusinessType} />
+              />              <BusinessTypePicker value={draftType} onChange={handlePickType} />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
                 <span>
                   Nothing is stored on our server. The text is sent to Google Gemini (free tier) for the review, so

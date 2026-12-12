@@ -191,6 +191,27 @@ The Round 3 changes (chat rules, extra quotes, new guardrails) did not break any
 - **Re-run after the fix (12 Dec, 2 cases):** `chat-hinglish-pages` 9 / 9 (Constraints now Missing as labelled) and `chat-budget-change` 9 / 9 (the case the rate limit skipped; its budget change was flagged). Both: changes 2 / 2 flagged, 0 false, quotes 10 / 10 linked to one message. Report: `eval/results/2026-12-12-partial.md`.
 - `chat-deadline-moved`: *Features* was Confirmed from "admissions and notices" (school website); our label says features are not settled, because those could be pages rather than features. This is a judgement call; we kept our label as written before the run and report it as a miss.
 
+### Business-template evaluation (12 Dec, 30 cases, no AI)
+
+30 requests, 6 per business type, written and hand-labelled by Manasvi (`eval/templates/cases.json`). This part is plain code, so the numbers are exact and repeatable: `npm run eval:templates`.
+
+| | First run (`templates-2026-12-12-before-fixes.md`) | After fixing the word lists |
+| --- | --- | --- |
+| Business type detected | 100% | 100% |
+| Must-have sections right | 99.0% | 100% |
+| Needed business questions asked | 100% | 100% |
+| Asked questions that were really open | 90.4% | 100% |
+| Business gaps raised to the client: Round 2 build → Round 3 build | 0% → 92.4% | 0% → 93.0% |
+
+**Be aware:** the "after" column was fixed *after* seeing these cases, so it is not a fresh test. The first run is the honest score on unseen requests. The four failures were gaps in our word lists, not in the labels:
+- "cash on delivery" was counted as shipping information, and "product listing" was not recognised as the product listing.
+- "80 handmade sarees" and "120 clothing items" were not read as a product count (a word between the number and "items").
+- "Serving South Mumbai" and "We cover Pune and Mumbai" were not read as a service area, and "packages" was not read as pricing.
+
+Each was fixed with a general rule (for example, "delivery" right after "cash on" no longer counts as shipping), not by matching these exact sentences.
+
+"Gaps raised" counts business-specific gaps (open template questions and must-have sections never mentioned) that appear in the questions shown to the client, at most 3 per request. The Round 2 build had no templates, so it raised none of them.
+
 ### What it got wrong, and what we fixed
 
 | Found | Problem | Fix | Proof |

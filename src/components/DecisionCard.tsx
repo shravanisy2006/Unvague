@@ -145,7 +145,7 @@ export function DecisionCard({
           ) : null}
           {decision.quote ? (
             <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
-              <span className="font-semibold">Reply: </span>
+              <span className="font-semibold">{decision.quote.source === "reply" ? "Reply: " : "Later: "}</span>
               <span className="italic">&ldquo;{decision.quote.text}&rdquo;</span>
             </div>
           ) : null}
