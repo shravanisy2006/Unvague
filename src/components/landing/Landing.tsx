@@ -13,7 +13,7 @@ export function LandingNav() {
   const links = [
     { href: "#how", label: "How it works" },
     { href: "#proof", label: "Proof" },
-    { href: "#story", label: "Story" },
+    { href: "#demo", label: "Demo" },
   ];
   return (
     <nav aria-label="Main" className="sticky top-0 z-40 border-b border-black/10 bg-white">
@@ -75,22 +75,23 @@ export function Hero() {
           <HeroDemo />
           <div className="space-y-5">
             <p className="text-base leading-relaxed text-[#0b0b0c]/70">
-              Paste a client&apos;s message. Unvague marks every vague word, keeps each gap{" "}
+              Paste a client&apos;s message or a whole WhatsApp chat. Unvague marks every vague word, flags what
+              the client changed later, keeps each gap{" "}
               <span className="whitespace-nowrap font-mono text-[0.85em] font-semibold text-[#0b0b0c]">[To be confirmed]</span>, and
               hands you the questions to send. Nothing is guessed.
             </p>
             <div className="flex flex-wrap gap-3">
               <a
-                href="#try"
+                href="#demo"
                 className="rounded-full bg-[#0b0b0c] px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
               >
-                Try an example
+                ▶ Try the WhatsApp demo
               </a>
               <a
-                href="#how"
+                href="#try"
                 className="rounded-full px-5 py-3 text-sm font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-black/[0.03]"
               >
-                How it works
+                Paste your own
               </a>
             </div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0b0b0c]/45">No sign-up · nothing stored · free</p>
@@ -102,7 +103,7 @@ export function Hero() {
 }
 
 const STEPS = [
-  { tag: "you", title: "Paste", body: "One message from WhatsApp or email." },
+  { tag: "you", title: "Paste", body: "A client's message, or a whole WhatsApp chat." },
   { tag: "ai", title: "Read", body: "Gemini sorts it into 9 decisions, each with the client's exact words." },
   { tag: "code", title: "Check", body: "Every quote must exist word for word. A vague word blocks “confirmed”." },
   { tag: "you", title: "Send", body: "Copy the questions, paste the reply back, download the kickoff PDF." },
@@ -191,7 +192,6 @@ const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] 
       { label: "Try it", href: "#try" },
       { label: "How it works", href: "#how" },
       { label: "Proof", href: "#proof" },
-      { label: "The story", href: "#story" },
     ],
   },
   {
@@ -291,5 +291,31 @@ export function SiteFooter() {
         Move the lens. Vague things come into focus.
       </p>
     </footer>
+  );
+}
+
+// The 2-minute walkthrough. Put the recorded file in public/ (for example public/demo.mp4)
+// and set its path here; until then the section is not shown at all.
+const DEMO_VIDEO_SRC: string | null = null;
+const DEMO_VIDEO_POSTER: string | null = null; // optional still image, e.g. "/demo-poster.jpg"
+
+export function DemoVideo() {
+  if (!DEMO_VIDEO_SRC) return null;
+  return (
+    <section id="video" aria-label="Two-minute walkthrough" className="scroll-mt-16 border-t border-black/10 bg-white">
+      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+        <p className={LABEL}>[ 2-minute walkthrough ]</p>
+        <video
+          className="mt-6 w-full rounded-xl ring-1 ring-black/10"
+          src={DEMO_VIDEO_SRC}
+          poster={DEMO_VIDEO_POSTER ?? undefined}
+          controls
+          preload="metadata"
+          playsInline
+        >
+          Your browser cannot play this video.
+        </video>
+      </div>
+    </section>
   );
 }

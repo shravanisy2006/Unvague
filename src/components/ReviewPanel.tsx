@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { DECISIONS, blocksStart } from "@/engine";
 import type { DecisionItem, DecisionKey, Readiness } from "@/lib/types";
+import type { ChatMessage } from "@/types/briefready";
 import { DecisionCard } from "./DecisionCard";
 
 interface ReviewPanelProps {
@@ -14,6 +15,7 @@ interface ReviewPanelProps {
   onSelectDecision: (key: DecisionKey) => void;
   onAnswer: (key: DecisionKey, text: string) => void;
   onInclude: (key: DecisionKey, applies: boolean) => void;
+  messages?: ChatMessage[] | null; // chat messages, for the quote source labels
 }
 
 function summarise(items: DecisionItem[]): string {
@@ -34,6 +36,7 @@ export function ReviewPanel({
   onSelectDecision,
   onAnswer,
   onInclude,
+  messages = null,
 }: ReviewPanelProps) {
   const orderedDecisions = DECISIONS.map((meta) =>
     decisions.find((item) => item.key === meta.key),
@@ -57,6 +60,7 @@ export function ReviewPanel({
             onSelect={onSelectDecision}
             onAnswer={onAnswer}
             onInclude={onInclude}
+            messages={messages}
           />
         </li>
       ))}

@@ -4,7 +4,9 @@
 
 import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { DECISION_BY_KEY, PHASE_LABEL } from "@/lib/decisions";
-import type { ConfirmedBy, Phase, Workspace } from "@/lib/types";
+import type { ConfirmedBy, Phase, Quote, Workspace } from "@/lib/types";
+import { formatSentAt, isChangedLater, provenanceLabel } from "@/engine/chat";
+import { TEMPLATES } from "@/data/templates";
 
 let fontsRegisteredFor: string | null = null;
 
@@ -23,8 +25,8 @@ export function registerFonts(fontBase: string) {
   fontsRegisteredFor = fontBase;
 }
 
-const NAVY = "#12203a";
-const ORANGE = "#e2512b";
+const NAVY = "#0b0b0c";
+const ORANGE = "#ffe14d"; // brand marker, used for heading rules only
 const GREY = "#5b6476";
 
 const s = StyleSheet.create({
@@ -34,7 +36,8 @@ const s = StyleSheet.create({
   banner: { marginTop: 12, padding: 8, borderRadius: 4 },
   bannerText: { fontSize: 11, fontWeight: "bold" },
   meta: { fontSize: 8.5, color: GREY, marginTop: 4 },
-  h2: { fontSize: 12.5, fontWeight: "bold", color: NAVY, marginTop: 16, marginBottom: 6, paddingBottom: 3, borderBottomWidth: 1.5, borderBottomColor: ORANGE },
+  h2: { fontSize: 12.5, fontWeight: "bold", color: NAVY, marginTop: 16, marginBottom: 6, paddingBottom: 3, borderBottomWidth: 2.5, borderBottomColor: ORANGE },
+  prov: { fontFamily: "NotoSans", fontSize: 7.5, color: GREY, letterSpacing: 0.3 },
   row: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#dde1e8", paddingVertical: 4 },
   cellLabel: { width: "28%", fontWeight: "bold", paddingRight: 6 },
   cellValue: { width: "50%", paddingRight: 6 },
@@ -60,6 +63,9 @@ export interface KickoffProps {
 }
 
 export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
+  const messages = ws.chat?.messages ?? null;
+  const prov = (q: Quote) => provenanceLabel(q, messages);
+  const typeLabel = TEMPLATES[ws.business.type].label;
   const open = ws.decisions.filter((d) => d.status !== "confirmed" && d.applies);
   const notApplicable = ws.decisions.filter((d) => !d.applies).map((d) => DECISION_BY_KEY[d.key].label);
   const confirmed = ws.brief.filter((f) => f.value !== null);
@@ -87,6 +93,11 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
         <Text style={s.meta}>
           Generated on {date}. Not a contract. Items marked &quot;To be confirmed&quot; have not been agreed.
         </Text>
+        <Text style={s.meta}>
+          Business type: {typeLabel}
+          {ws.business.source === "user" ? " (chosen by you)" : ws.business.matchedWords.length ? ` (from "${ws.business.matchedWords.slice(0, 3).join('", "')}")` : ""}
+          {ws.chat ? ` · From a WhatsApp chat: ${ws.chat.messages.length} message(s) from ${ws.chat.clientName}` : ""}
+        </Text>
 
         {isDraft && (
           <View>
@@ -98,14 +109,65 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
                   <Text style={s.cellLabel}>{DECISION_BY_KEY[d.key].label}</Text>
                   <View style={{ width: "72%" }}>
                     <Text style={s.tbc}>
-                      {d.status === "conflict" ? "Conflict — needs a decision" : d.status === "unclear" ? "Unclear" : "Missing"}
+                      {isChangedLater(d)
+                        ? "Changed — the client said two different things"
+                        : d.status === "conflict"
+                          ? "Conflict — needs a decision"
+                          : d.status === "unclear"
+                            ? "Unclear"
+                            : "Missing"}
                     </Text>
-                    {d.quote ? <Text style={s.quote}>Client wrote: &quot;{d.quote.text}&quot;</Text> : null}
+                    {d.conflictQuote ? (
+                      <Text style={s.quote}>
+                        Earlier: &quot;{d.conflictQuote.text}&quot; <Text style={s.prov}>[{prov(d.conflictQuote)}]</Text>
+                      </Text>
+                    ) : null}
+                    {d.quote ? (
+                      <Text style={s.quote}>
+                        {d.conflictQuote ? "Later" : "Client wrote"}: &quot;{d.quote.text}&quot; <Text style={s.prov}>[{prov(d.quote)}]</Text>
+                      </Text>
+                    ) : null}
                     {q ? <Text>Question: {q.text}</Text> : null}
                   </View>
                 </View>
               );
             })}
+          </View>
+        )}
+
+        {ws.businessQuestions.length > 0 && (
+          <View>
+            <Text style={s.h2}>Questions for a {typeLabel.toLowerCase()} website</Text>
+            {ws.businessQuestions.map((q, i) => (
+              <Text key={q.id} style={{ marginBottom: 3 }}>
+                {i + 1}. {q.text}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        {ws.sections.length > 0 && (
+          <View>
+            <Text style={s.h2}>Must-have sections ({typeLabel})</Text>
+            {ws.sections.map((sec) => (
+              <View key={sec.sectionId} style={s.row} wrap={false}>
+                <Text style={s.cellLabel}>{sec.label}</Text>
+                <View style={{ width: "72%" }}>
+                  {sec.status === "mentioned" ? (
+                    <Text>
+                      Mentioned: <Text style={s.quote}>&quot;{sec.quote?.text}&quot;</Text>{" "}
+                      {sec.quote ? <Text style={s.prov}>[{prov(sec.quote)}]</Text> : null}
+                    </Text>
+                  ) : sec.status === "included" ? (
+                    <Text>Included (decided by you)</Text>
+                  ) : sec.status === "skipped" ? (
+                    <Text style={{ color: GREY }}>Not needed (decided by you)</Text>
+                  ) : (
+                    <Text style={s.tbc}>Not mentioned — To be confirmed</Text>
+                  )}
+                </View>
+              </View>
+            ))}
           </View>
         )}
 
@@ -117,7 +179,13 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
             <View key={f.key} style={s.row} wrap={false}>
               <Text style={s.cellLabel}>{f.label}</Text>
               <Text style={s.cellValue}>{f.value}</Text>
-              <Text style={s.cellBasis}>{f.basis ? BASIS_LABEL[f.basis] : ""}</Text>
+              <View style={{ width: "22%" }}>
+                <Text style={{ color: GREY, fontSize: 8.5 }}>{f.basis ? BASIS_LABEL[f.basis] : ""}</Text>
+                {(() => {
+                  const q = ws.decisions.find((d) => d.key === f.key)?.quote;
+                  return q && f.basis !== "user" ? <Text style={s.prov}>{prov(q)}</Text> : null;
+                })()}
+              </View>
             </View>
           ))
         )}
@@ -178,8 +246,24 @@ export function KickoffDocument({ ws, generatedAt }: KickoffProps) {
             client&apos;s words did not support them.
           </Text>
         )}
-        <Text style={{ fontWeight: "bold", marginBottom: 3 }}>Original request</Text>
-        <Text style={s.audit}>{ws.analysis.request}</Text>
+        {ws.chat ? (
+          <View>
+            <Text style={{ fontWeight: "bold", marginBottom: 3 }}>
+              Client&apos;s messages ({ws.chat.clientName}, from a WhatsApp chat)
+            </Text>
+            {ws.chat.messages.map((m) => (
+              <View key={m.id} style={[s.audit, { marginBottom: 4 }]} wrap={false}>
+                <Text style={[s.prov, { fontStyle: "normal" }]}>msg {m.index + 1} · {formatSentAt(m)}</Text>
+                <Text>{m.text}</Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View>
+            <Text style={{ fontWeight: "bold", marginBottom: 3 }}>Original request</Text>
+            <Text style={s.audit}>{ws.analysis.request}</Text>
+          </View>
+        )}
         {ws.analysis.reply ? (
           <View>
             <Text style={{ fontWeight: "bold", marginBottom: 3 }}>Client&apos;s reply</Text>

@@ -29,3 +29,24 @@ describe("kickoff export", () => {
     expect(md).toContain("Priya (café owner) approves _(confirmed by you)_");
   });
 });
+
+describe("kickoff export for a WhatsApp chat (Round 3)", async () => {
+  const { sampleChatClient, sampleChatReview } = await import("@/data/sampleChat");
+  const chatWs = createWorkspace(sampleChatReview, sampleChatClient);
+
+  it("renders a PDF", async () => {
+    registerFonts(fontDir);
+    const buf = await renderToBuffer(createElement(KickoffDocument, { ws: chatWs, generatedAt: new Date("2026-12-12") }) as never);
+    expect(buf.subarray(0, 4).toString()).toBe("%PDF");
+    if (process.env.SAVE_CHAT_PDF) writeFileSync(process.env.SAVE_CHAT_PDF, buf);
+  }, 30_000);
+
+  it("Markdown shows changes with both messages, the business type, sections and the messages with dates", () => {
+    const md = kickoffMarkdown(chatWs, new Date("2026-12-12"));
+    expect(md).toContain("Business type: Café / restaurant");
+    expect(md).toContain('**Constraints** — Changed (earlier: "Budget is 20k" `msg 3 · 12 Jan, 10:05 am`; later: "Can we do 15k instead" `msg 7 · 13 Jan, 9:15 pm`)');
+    expect(md).toContain("## Must-have sections (Café / restaurant)");
+    expect(md).toContain("not mentioned — **To be confirmed**");
+    expect(md).toContain("`msg 7 · 13 Jan, 9:15 pm`\n> Hey, spoke to my husband. Can we do 15k instead?");
+  });
+});

@@ -5,10 +5,11 @@
 // "what to do here" line and a Next button, so a first-time visitor always
 // knows where they are and what comes next.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { clientMessage, detectBusinessType, kickoffGate, TEMPLATES } from "@/engine";
 import type { BusinessType, BusinessTypeResult } from "@/types/briefready";
 import { SAMPLES } from "@/data/samples";
+import { CHAT_SAMPLE_ID } from "@/data/sampleChat";
 import { cafeSample } from "@/data/sampleReview";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { DecisionKey, VagueFlag } from "@/lib/types";
@@ -195,6 +196,28 @@ export function UnvagueWorkspace() {
     setLiveRun(false);
     await loadSample(sampleId);
   }
+
+  // One-click demo: any link to "#demo" opens the WhatsApp chat sample on the Review step,
+  // so a change flag ("Budget is 20k" → "Can we do 15k") is on screen within seconds.
+  const openDemo = useEffectEvent(() => {
+    const demo = SAMPLES.find((x) => x.id === CHAT_SAMPLE_ID);
+    if (!demo) return;
+    window.history.replaceState(null, "", "#try");
+    void handleSelectSample(demo.id, demo.request).then(() => goTo("review"));
+  });
+  useEffect(() => {
+    let timer = 0;
+    const check = () => {
+      // Runs just after a saved review is restored, so the demo wins when asked for.
+      if (window.location.hash === "#demo") timer = window.setTimeout(() => openDemo(), 60);
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", check);
+    };
+  }, []);
 
   async function handleRunLive() {
     resetSelection();
@@ -516,6 +539,7 @@ export function UnvagueWorkspace() {
                   onSelectDecision={(key) => setSelectedDecisionKey((p) => (p === key ? null : key))}
                   onAnswer={answer}
                   onInclude={include}
+                  messages={ws.chat?.messages ?? null}
                 />
               </div>
             </div>

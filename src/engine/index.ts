@@ -12,5 +12,5 @@ export { clientMessage, type MessageStyle } from "./clientMessage";
 export { kickoffGate, GATE_KEYS, type KickoffGate, type GateItem } from "./gate";
 export { blocksStart } from "./questions";
 export { detectBusinessType, checkSections, businessQuestions, optionsFor, TEMPLATES } from "./businessType";
-export { parseChat, looksLikeChat, guessClient, clientText, messageAt, linkQuote, formatSentAt, MAX_CHAT_TEXT } from "./chat";
+export { parseChat, looksLikeChat, guessClient, clientText, messageAt, linkQuote, formatSentAt, provenanceLabel, isChangedLater, MAX_CHAT_TEXT } from "./chat";
 export { allQuotes } from "./guardrails";

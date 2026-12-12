@@ -7,7 +7,9 @@
 
 import { createElement } from "react";
 import { DECISION_BY_KEY, PHASE_LABEL } from "./decisions";
-import type { ConfirmedBy, Phase, Workspace } from "./types";
+import type { ConfirmedBy, Phase, Quote, Workspace } from "./types";
+import { formatSentAt, isChangedLater, provenanceLabel } from "@/engine/chat";
+import { TEMPLATES } from "@/data/templates";
 
 /** Builds the PDF. Loaded on demand so the PDF library never slows the first page load. */
 export async function exportKickoffPdf(ws: Workspace, fontBase?: string): Promise<Blob> {
@@ -45,6 +47,9 @@ const BASIS: Record<ConfirmedBy, string> = {
 
 /** The same summary as Markdown, for "Copy as Markdown". */
 export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
+  const messages = ws.chat?.messages ?? null;
+  const prov = (q: Quote) => `\`${provenanceLabel(q, messages)}\``;
+  const typeLabel = TEMPLATES[ws.business.type].label;
   const open = ws.decisions.filter((d) => d.status !== "confirmed" && d.applies);
   const notApplicable = ws.decisions.filter((d) => !d.applies).map((d) => DECISION_BY_KEY[d.key].label);
   const lines: string[] = [];
@@ -57,6 +62,9 @@ export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
   lines.push(
     `Brief Readiness: ${ws.readiness.confirmed} / ${ws.readiness.total} decisions confirmed · ${ws.readiness.weighted} / 100`,
     `Generated on ${date.toISOString().slice(0, 10)} with Unvague. Not a contract.`,
+    `Business type: ${typeLabel}${ws.business.source === "user" ? " (chosen by you)" : ""}${
+      ws.chat ? ` · From a WhatsApp chat: ${ws.chat.messages.length} message(s) from ${ws.chat.clientName}` : ""
+    }`,
     "",
   );
 
@@ -64,9 +72,36 @@ export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
     lines.push("## Open decisions (To be confirmed)", "");
     for (const d of open) {
       const q = ws.questions.find((x) => x.decision === d.key);
-      const status = d.status === "conflict" ? "Conflict" : d.status === "unclear" ? "Unclear" : "Missing";
-      lines.push(`- **${DECISION_BY_KEY[d.key].label}** — ${status}${d.quote ? ` (client wrote: "${d.quote.text}")` : ""}`);
+      const status = isChangedLater(d) ? "Changed" : d.status === "conflict" ? "Conflict" : d.status === "unclear" ? "Unclear" : "Missing";
+      const words = d.conflictQuote && d.quote
+        ? ` (earlier: "${d.conflictQuote.text}" ${prov(d.conflictQuote)}; later: "${d.quote.text}" ${prov(d.quote)})`
+        : d.quote
+          ? ` (client wrote: "${d.quote.text}" ${prov(d.quote)})`
+          : "";
+      lines.push(`- **${DECISION_BY_KEY[d.key].label}** — ${status}${words}`);
       if (q) lines.push(`  - Question: ${q.text}`);
+    }
+    lines.push("");
+  }
+
+  if (ws.businessQuestions.length) {
+    lines.push(`## Questions for a ${typeLabel.toLowerCase()} website`, "");
+    ws.businessQuestions.forEach((q, i) => lines.push(`${i + 1}. ${q.text}`));
+    lines.push("");
+  }
+
+  if (ws.sections.length) {
+    lines.push(`## Must-have sections (${typeLabel})`, "");
+    for (const sec of ws.sections) {
+      const state =
+        sec.status === "mentioned"
+          ? `mentioned ("${sec.quote?.text}"${sec.quote ? ` ${prov(sec.quote)}` : ""})`
+          : sec.status === "included"
+            ? "included (decided by you)"
+            : sec.status === "skipped"
+              ? "not needed (decided by you)"
+              : "not mentioned — **To be confirmed**";
+      lines.push(`- **${sec.label}:** ${state}`);
     }
     lines.push("");
   }
@@ -104,8 +139,16 @@ export function kickoffMarkdown(ws: Workspace, date = new Date()): string {
     lines.push(`_Checked by code: ${ws.analysis.guardrailLog.length} AI suggestion(s) were blocked or lowered because the client's words did not support them._`, "");
   }
 
-  lines.push("## Audit trail: the client's own words", "", "**Original request**", "");
-  lines.push(...ws.analysis.request.split("\n").map((l) => `> ${l}`), "");
+  lines.push("## Audit trail: the client's own words", "");
+  if (ws.chat) {
+    lines.push(`**Client's messages (${ws.chat.clientName}, from a WhatsApp chat)**`, "");
+    for (const m of ws.chat.messages) {
+      lines.push(`\`msg ${m.index + 1} · ${formatSentAt(m)}\``, ...m.text.split("\n").map((l) => `> ${l}`), "");
+    }
+  } else {
+    lines.push("**Original request**", "");
+    lines.push(...ws.analysis.request.split("\n").map((l) => `> ${l}`), "");
+  }
   if (ws.analysis.reply) {
     lines.push("**Client's reply**", "", ...ws.analysis.reply.split("\n").map((l) => `> ${l}`), "");
   }

@@ -13,7 +13,7 @@ const HOME: SectionRequirement = {
   id: "home",
   label: "Home",
   why: "The first page people land on.",
-  aliases: ["homepage", "home page", "landing page", "re:\\bhome\\b(?!\\s*(delivery|tuition|tutor|made|cooked|service|services|visit))"],
+  aliases: ["homepage", "home page", "landing page", "re:\\bhome\\b(?=\\s*(,|/|&|\\)|\\.|page|screen|section|and\\b|$))"],
 };
 const CONTACT: SectionRequirement = {
   id: "contact",

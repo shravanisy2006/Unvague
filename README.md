@@ -16,7 +16,7 @@ Built by **Team Pixels** for the We Code Coders CodeCrafters hackathon (problem 
 6. **Brief & checklist:** switch to *"What a guessing AI would write"* to see the invented brief that Unvague refuses to produce.
 7. **Download Kickoff PDF.**
 
-**New in Round 3 (try these too):**
+**New in Round 3 (try these too):** the quickest way is the **▶ Try the WhatsApp demo** button at the top (or open the site with `#demo` at the end of the link), which opens the chat review with its two changes straight away.
 - **WhatsApp chat:** pick the **WhatsApp chat** sample on Step 1 and press *See the review*. Two **changes** are flagged at once: the budget went from "Budget is 20k" to "Can we do 15k instead", and the order page was put in doubt. Each quote shows the message and time it came from.
 - **Business type:** the café is detected as a *Café / restaurant* job, so the questions include the café's must-have sections (Menu, Location and opening hours…) and café questions (who sends the menu with prices?).
 - **Client answer link:** on Step 3 press **Create client link**, open it, tap a few answers and press **Copy my answers**. Paste the text into Step 4: it is checked like any reply.
@@ -261,7 +261,7 @@ All four samples work without an AI key, because they use stored reviews that pa
 | `src/lib/pdfExport.ts`, `src/lib/pdf/` | Kickoff PDF and Markdown export |
 | `src/app/privacy/`, `src/app/terms/`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx` | Privacy and Terms pages, 404 page, share preview picture |
 | `.github/workflows/` | `ci.yml` runs lint, type check, tests, the template evaluation and a build on every push and pull request; `keep-warm.yml` pings the site |
-| `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page, story and footer |
+| `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page and footer |
 | `src/data/` | Samples and their stored reviews; `templates.ts` (business types, sections, questions); `sampleChat.ts` |
 | `src/types/briefready.ts` | Round 3 shared contract (business types, chats, answer link) |
 | `src/engine/chat.ts` | WhatsApp parser, client messages, quote-to-message links, change flags |
@@ -327,14 +327,16 @@ From the git history (times in IST). Round 1 plan submitted on 4 Dec.
 | 8 Dec, 21:04–21:46 | Review feedback: event-date and one-word-quote rules; questions ranked by what blocks work; stored/live labels; security headers; animations that pause and stop; darker text; second evaluation (12 cases); specific questions with example options | Shravani |
 | 9 Dec | Round 2 submitted (form, report, three improvements) | Shravani |
 | 12 Dec | Privacy and Terms pages with an honest note on the Gemini free tier; review saved in the browser; checks on every push (GitHub Actions); 404 page and share preview | Shravani |
+| 12 Dec, evening | Editorial pass for Round 3: source labels on every quote (`msg 3 · 12 Jan, 10:05 am`), "Changed" badge, Kickoff PDF and Markdown with changes, business type, must-have sections and the chat messages with dates; one-click WhatsApp demo; video slot; stick-figure story removed | Shravani |
+| 12 Dec, afternoon | Round 3 screens: chat import, message list, change cards, business-type picker, sections card, answer page; 30 business-template cases | Manasvi |
 | 12 Dec | Round 3 engine: business-type templates, must-have sections and template eval runner; WhatsApp chat import, several quotes per decision and change flags; client answer link; *Content needed* rule; 4 chat eval cases | Shravani |
 
 ## Team and contributions
 
 | Member | Built |
 | --- | --- |
-| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; Round 3 engine (chat parser, quote-to-message links, change flags, business-type templates and section checks, answer link and its page, template eval runner, Content-needed and Constraints rules); 133 tests; the 5-step tool layout, landing page, story and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
-| **Manasvi Kantanavar** (MIT-WPU Pune) | First versions of every screen: workspace state hook, front page, readiness badge, request panel with quote highlighting and Vague-Word Inspector, decision cards with "I already know this", editable brief, phased checklist, questions panel, client reply panel, export buttons, Assumption Trap, hide-contacts toggle and `/api/health`; research and demo |
+| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; Round 3 engine (chat parser, quote-to-message links, change flags, business-type templates and section checks, answer link and its page, template eval runner, Content-needed and Constraints rules); 133 tests; the 5-step tool layout, landing page and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
+| **Manasvi Kantanavar** (MIT-WPU Pune) | First versions of every screen: workspace state hook, front page, readiness badge, request panel with quote highlighting and Vague-Word Inspector, decision cards with "I already know this", editable brief, phased checklist, questions panel, client reply panel, export buttons, Assumption Trap, hide-contacts toggle and `/api/health`; research and demo. **Round 3:** chat import screen (upload `.txt`, "Who is the client?"), message list, "Client changed their mind" cards with Use earlier / Use later, business-type picker, must-have sections card, the client answer page design, and the 30 business-template evaluation cases (written and labelled by her) |
 
 ## Disclosures
 
@@ -344,4 +346,4 @@ From the git history (times in IST). Round 1 plan submitted on 4 Dec.
 - **AI in the product:** Google Gemini API, free tier (`gemini-3.5-flash`, backup `gemini-3.5-flash-lite`).
 - **Hosting and automation:** Vercel; GitHub Actions for the keep-warm job.
 - **AI coding assistants:** Claude (planning, engine, guardrails, tests, later UI work and reviews) and Google Antigravity (first versions of the frontend). All code was reviewed and tested by the team.
-- **Illustrations** (Meera and Kabir) are original SVG drawings made for this project. All sample requests, replies and people are fictional.
+- All sample requests, chats, replies and people are fictional.

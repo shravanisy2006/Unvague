@@ -128,3 +128,15 @@ describe("workspace integration", () => {
     expect(ws.businessQuestions).toEqual([]);
   });
 });
+
+describe("Home only counts as a page name", () => {
+  it.each([
+    ["Home, Menu and Contact", "mentioned"],
+    ["Need a home page and a gallery", "mentioned"],
+    ["Pages: About, Home.", "mentioned"],
+    ["I run a home bakery in Baner", "notMentioned"],
+    ["We do home delivery", "notMentioned"],
+  ])("%s → %s", (text, status) => {
+    expect(checkSections("cafe", { request: text, reply: null }).find((s) => s.sectionId === "home")!.status).toBe(status);
+  });
+});

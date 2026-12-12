@@ -1,9 +1,8 @@
-// Front page: hero, then the working tool straight away, then how it works,
-// the proof and the story for anyone who wants more.
+// Front page: one-line pitch with a one-click WhatsApp demo, then the working tool
+// straight away, the walkthrough video (once recorded), how it works and the proof.
 
 import { UnvagueWorkspace } from "@/components/UnvagueWorkspace";
-import { StorySection } from "@/components/landing/Story";
-import { Hero, HowItWorks, LandingNav, ProofSection, SiteFooter, TryItIntro } from "@/components/landing/Landing";
+import { DemoVideo, Hero, HowItWorks, LandingNav, ProofSection, SiteFooter, TryItIntro } from "@/components/landing/Landing";
 
 export default function Home() {
   return (
@@ -15,9 +14,9 @@ export default function Home() {
           <TryItIntro />
           <UnvagueWorkspace />
         </section>
+        <DemoVideo />
         <HowItWorks />
         <ProofSection />
-        <StorySection />
       </main>
       <SiteFooter />
     </div>

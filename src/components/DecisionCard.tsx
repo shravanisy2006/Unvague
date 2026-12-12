@@ -3,8 +3,9 @@
 // Renders a single decision card (B5) with status label, quote, note, and inline "I know this" input.
 
 import { useState } from "react";
-import { DECISION_BY_KEY } from "@/engine";
-import type { DecisionItem, DecisionKey } from "@/lib/types";
+import { allQuotes, DECISION_BY_KEY, isChangedLater, provenanceLabel } from "@/engine";
+import type { DecisionItem, DecisionKey, Quote } from "@/lib/types";
+import type { ChatMessage } from "@/types/briefready";
 
 interface DecisionCardProps {
   decision: DecisionItem;
@@ -12,6 +13,17 @@ interface DecisionCardProps {
   onSelect: (key: DecisionKey) => void;
   onAnswer: (key: DecisionKey, text: string) => void;
   onInclude: (key: DecisionKey, applies: boolean) => void;
+  /** The client's chat messages, so each quote can show which message and when. */
+  messages?: ChatMessage[] | null;
+}
+
+/** Small monospace source label: "msg 3 · 12 Jan, 10:05 am", "request" or "client reply". */
+function SourceTag({ quote, messages }: { quote: Quote; messages: ChatMessage[] | null }) {
+  return (
+    <span className="ml-1.5 whitespace-nowrap font-mono text-[11px] not-italic text-slate-600">
+      [{provenanceLabel(quote, messages)}]
+    </span>
+  );
 }
 
 function getDecisionBadge(decision: DecisionItem): { label: string; className: string } {
@@ -45,6 +57,12 @@ function getDecisionBadge(decision: DecisionItem): { label: string; className: s
       className: "border-yellow-200 bg-yellow-50 text-yellow-800",
     };
   }
+  if (isChangedLater(decision)) {
+    return {
+      label: "Changed",
+      className: "border-[#0b0b0c] bg-[#0b0b0c] text-white",
+    };
+  }
   if (decision.status === "conflict") {
     return {
       label: "Conflict",
@@ -63,7 +81,9 @@ export function DecisionCard({
   onSelect,
   onAnswer,
   onInclude,
+  messages = null,
 }: DecisionCardProps) {
+  const sourceMessages = messages ?? null;
   const [editing, setEditing] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>(decision.userValue ?? "");
 
@@ -141,21 +161,28 @@ export function DecisionCard({
             <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">Earlier: </span>
               <span className="italic">&ldquo;{decision.conflictQuote.text}&rdquo;</span>
+              <SourceTag quote={decision.conflictQuote} messages={sourceMessages} />
             </div>
           ) : null}
           {decision.quote ? (
             <div className="rounded border border-red-200 bg-red-50/60 p-2 text-sm text-red-900">
               <span className="font-semibold">{decision.quote.source === "reply" ? "Reply: " : "Later: "}</span>
               <span className="italic">&ldquo;{decision.quote.text}&rdquo;</span>
+              <SourceTag quote={decision.quote} messages={sourceMessages} />
             </div>
           ) : null}
         </div>
       ) : isUserConfirmed && decision.userValue ? (
         <p className="mt-1.5 text-[15px] font-medium text-emerald-950">{decision.userValue}</p>
       ) : decision.quote ? (
-        <p className="mt-1.5 text-[15px] italic leading-relaxed text-slate-800">
-          &ldquo;{decision.quote.text}&rdquo;
-        </p>
+        <ul className="mt-1.5 space-y-1">
+          {allQuotes(decision).map((q) => (
+            <li key={`${q.source}-${q.start}`} className="text-[15px] italic leading-relaxed text-slate-800">
+              &ldquo;{q.text}&rdquo;
+              <SourceTag quote={q} messages={sourceMessages} />
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {decision.note ? (

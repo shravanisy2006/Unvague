@@ -189,3 +189,16 @@ describe("Constraints must state a real limit (12 Dec false confirmation)", () =
     expect(run(text, q).status).toBe("confirmed");
   });
 });
+
+describe("source labels", () => {
+  it("chat quotes show the message number and time; others show where they came from", async () => {
+    const { provenanceLabel, isChangedLater } = await import("./chat");
+    const ws = createWorkspace(sampleChatReview, sampleChatClient);
+    const budget = ws.decisions.find((d) => d.key === "constraints")!;
+    expect(provenanceLabel(budget.conflictQuote!, sampleChatClient.messages)).toBe("msg 3 · 12 Jan, 10:05 am");
+    expect(provenanceLabel(budget.quote!, sampleChatClient.messages)).toBe("msg 7 · 13 Jan, 9:15 pm");
+    expect(provenanceLabel({ ...budget.quote!, source: "reply" }, null)).toBe("client reply");
+    expect(provenanceLabel(budget.quote!, null)).toBe("request");
+    expect(isChangedLater(budget)).toBe(true);
+  });
+});

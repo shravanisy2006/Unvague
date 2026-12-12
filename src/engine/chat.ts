@@ -215,3 +215,23 @@ export function formatSentAt(m: Pick<ChatMessage, "sentAt" | "rawDate">): string
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   return `${d} ${months[mo - 1]}, ${hour12}:${String(min).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
+
+/**
+ * A short source label for a quote, the same everywhere (screen, PDF, Markdown):
+ *   chat:            "msg 3 · 12 Jan, 10:05 am"
+ *   single message:  "request"
+ *   client reply:    "client reply"
+ */
+export function provenanceLabel(q: Quote, messages: ChatMessage[] | null): string {
+  if (q.source === "reply") return "client reply";
+  if (!messages) return "request";
+  const m = messageAt(messages, q.start);
+  if (!m) return "request";
+  const when = formatSentAt(m);
+  return when ? `msg ${m.index + 1} · ${when}` : `msg ${m.index + 1}`;
+}
+
+/** True when a Conflict comes from two messages of the same chat or request ("Changed"), not from a reply. */
+export function isChangedLater(d: DecisionItem): boolean {
+  return d.status === "conflict" && !!d.quote && !!d.conflictQuote && d.quote.source === d.conflictQuote.source;
+}
