@@ -8,7 +8,7 @@ import type { Workspace } from "@/lib/types";
 export type MessageStyle = "chat" | "email";
 
 export function clientMessage(ws: Workspace, style: MessageStyle): string {
-  const qs = ws.questions.map((q, i) => `${i + 1}. ${q.text}`);
+  const qs = [...ws.questions, ...ws.businessQuestions].map((q, i) => `${i + 1}. ${q.text}`);
 
   if (style === "chat") {
     if (qs.length === 0) return "Hi! Thanks for the details. We have everything we need to get started.";

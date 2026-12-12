@@ -3,6 +3,7 @@
 // Zod schemas give us TypeScript types AND runtime checks from one definition.
 
 import { z } from "zod";
+import type { BusinessType, BusinessTypeResult, SectionCheck } from "@/types/briefready";
 
 // ---------------------------------------------------------------------------
 // The 9 decisions every request is checked against (from the problem statement)
@@ -257,6 +258,12 @@ export interface Workspace {
   readiness: Readiness;
   pendingReply: ReplyUpdate[];
   changeLog: ReplyRound[]; // one entry per applied client reply
+  // Round 3 — business-type templates (Improvement 3)
+  businessOverride: BusinessType | null; // the user's choice; null = use the detected type
+  sectionDecisions: Partial<Record<string, "included" | "skipped">>; // user's choice per must-have section
+  business: BusinessTypeResult;
+  sections: SectionCheck[]; // empty when the job has no pages (e.g. a logo)
+  businessQuestions: ClientQuestion[]; // extra questions for this business type, max 3
 }
 
 // API responses from POST /api/analyze

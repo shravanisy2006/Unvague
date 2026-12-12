@@ -17,6 +17,8 @@ import { buildBrief, buildChecklist } from "./buildBrief";
 import { buildQuestions } from "./questions";
 import { linkFlagsToQuestions } from "./analysis";
 import { findVagueTerms } from "./vagueTerms";
+import { businessQuestions, checkSections, detectBusinessType, templatesApply } from "./businessType";
+import type { BusinessType } from "@/types/briefready";
 
 /** Decisions as shown on screen: client's words + "applies" choices + pending conflicts + user answers. */
 function effectiveDecisions(
@@ -52,8 +54,25 @@ function effectiveDecisions(
   });
 }
 
-function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "readiness"> & Partial<Workspace>): Workspace {
+type WorkspaceInput = Omit<
+  Workspace,
+  "decisions" | "brief" | "questions" | "readiness" | "business" | "sections" | "businessQuestions" | "businessOverride" | "sectionDecisions"
+> &
+  Partial<Workspace>;
+
+function rebuild(ws: WorkspaceInput): Workspace {
   const decisions = effectiveDecisions(ws.analysis, ws.userAnswers, ws.appliesOverrides, ws.pendingReply);
+  // Business type: the user's choice, else detected from the client's request.
+  const businessOverride = ws.businessOverride ?? null;
+  const sectionDecisions = ws.sectionDecisions ?? {};
+  const business = businessOverride
+    ? { type: businessOverride, source: "user" as const, matchedWords: [] }
+    : detectBusinessType(ws.analysis.request);
+  const texts = { request: ws.analysis.request, reply: ws.analysis.reply };
+  const sections = templatesApply(decisions) ? checkSections(business.type, texts, sectionDecisions) : [];
+  const extraQuestions = templatesApply(decisions)
+    ? businessQuestions(business.type, texts, sections).map((q) => ({ ...q, text: ws.questionEdits[q.id] ?? q.text }))
+    : [];
   const questions = buildQuestions(decisions).map((q) => ({
     ...q,
     text: ws.questionEdits[q.id] ?? q.text,
@@ -75,7 +94,25 @@ function rebuild(ws: Omit<Workspace, "decisions" | "brief" | "questions" | "read
     readiness: computeReadiness(decisions),
     pendingReply: ws.pendingReply,
     changeLog: ws.changeLog ?? [],
+    businessOverride,
+    sectionDecisions,
+    business,
+    sections,
+    businessQuestions: extraQuestions,
   };
+}
+
+/** The user picks the business type (null = go back to the detected one). */
+export function setBusinessType(ws: Workspace, type: BusinessType | null): Workspace {
+  return rebuild({ ...ws, businessOverride: type, sectionDecisions: {} });
+}
+
+/** The user says a must-have section is included or not needed (null = undo). */
+export function setSectionDecision(ws: Workspace, sectionId: string, decision: "included" | "skipped" | null): Workspace {
+  const sectionDecisions = { ...ws.sectionDecisions };
+  if (decision) sectionDecisions[sectionId] = decision;
+  else delete sectionDecisions[sectionId];
+  return rebuild({ ...ws, sectionDecisions });
 }
 
 /** Plain-English status, used in the reply change log. */
