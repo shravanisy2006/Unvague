@@ -130,11 +130,13 @@ const md = [
   "",
 ].join("\n");
 await mkdir(new URL("../eval/results/", import.meta.url), { recursive: true });
-await writeFile(new URL(`../eval/results/${date}${only.length ? "-partial" : ""}.md`, import.meta.url), md);
-if (errors.length === 0 || only.length === 0) {
+const reportName = `${date}${only.length ? "-partial" : ""}.md`;
+await writeFile(new URL(`../eval/results/${reportName}`, import.meta.url), md);
+// latest.md only ever holds a full run with no errors; a run of a few cases never replaces it.
+if (errors.length === 0 && only.length === 0) {
   await writeFile(new URL("../eval/results/latest.md", import.meta.url), md);
-  console.log(`\nReport saved to eval/results/${date}.md and eval/results/latest.md`);
+  console.log(`\nReport saved to eval/results/${reportName} and eval/results/latest.md`);
 } else {
-  console.log(`\nReport saved to eval/results/${date}.md (latest.md kept, because some cases failed)`);
+  console.log(`\nReport saved to eval/results/${reportName} (latest.md kept: ${only.length ? "only some cases were run" : "some cases failed"})`);
 }
 if (errors.length) console.log(`${errors.length} case(s) could not be scored — re-run them later.`);

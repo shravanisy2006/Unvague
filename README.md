@@ -188,6 +188,7 @@ The Round 3 changes (chat rules, extra quotes, new guardrails) did not break any
 
 **What went wrong on 12 Dec, honestly:**
 - `chat-hinglish-pages`: *Constraints* was Confirmed from "salon ke liye" ("for the salon"), which states no limit at all. **Fixed the same day** with a code rule: Constraints is Confirmed only if the quote states a limit (a budget or number, a platform, a rule word such as *must*, *only*, *no*, a language or a colour). Otherwise it is Missing and logged.
+- **Re-run after the fix (12 Dec, 2 cases):** `chat-hinglish-pages` 9 / 9 (Constraints now Missing as labelled) and `chat-budget-change` 9 / 9 (the case the rate limit skipped; its budget change was flagged). Both: changes 2 / 2 flagged, 0 false, quotes 10 / 10 linked to one message. Report: `eval/results/2026-12-12-partial.md`.
 - `chat-deadline-moved`: *Features* was Confirmed from "admissions and notices" (school website); our label says features are not settled, because those could be pages rather than features. This is a judgement call; we kept our label as written before the run and report it as a miss.
 
 ### What it got wrong, and what we fixed
