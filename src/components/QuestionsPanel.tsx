@@ -1,10 +1,11 @@
 "use client";
 
-// Ranked client questions panel (B8) with inline editing, single-question copy, and Copy all.
+// Ranked client questions panel (B8 + Priority 2) with inline editing, copy formats, and Create client link.
 
 import { useState } from "react";
 import { DECISION_BY_KEY, blocksStart } from "@/engine";
-import type { ClientQuestion } from "@/lib/types";
+import { createAnswerLink } from "@/engine/answerLink";
+import type { ClientQuestion, Workspace } from "@/lib/types";
 
 interface QuestionsPanelProps {
   questions: ClientQuestion[];
@@ -12,6 +13,7 @@ interface QuestionsPanelProps {
   onEditQuestion: (id: string, text: string) => void;
   whatsappText: string;
   emailText: string;
+  ws?: Workspace;
 }
 
 export function QuestionsPanel({
@@ -20,12 +22,33 @@ export function QuestionsPanel({
   onEditQuestion,
   whatsappText,
   emailText,
+  ws,
 }: QuestionsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
   const [copiedFormat, setCopiedFormat] = useState<"chat" | "email" | null>(null);
+  const [clientLink, setClientLink] = useState<{ url: string; count: number; left: number; copied: boolean } | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  async function handleCreateLink() {
+    if (!ws) return;
+    setLinkError(null);
+    const created = await createAnswerLink(ws, window.location.origin);
+    if (!created) {
+      setLinkError("Could not fit the questions into a shareable link.");
+      return;
+    }
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(created.url);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    setClientLink({ ...created, copied });
+  }
 
   async function handleCopyFormat(format: "chat" | "email") {
     try {
@@ -105,9 +128,46 @@ export function QuestionsPanel({
             >
               {copiedAll ? "Copied!" : "Copy list"}
             </button>
+            {ws ? (
+              <button
+                type="button"
+                onClick={() => void handleCreateLink()}
+                className="rounded-lg bg-[#ffe14d] px-3 py-1.5 text-xs font-semibold text-[#0b0b0c] ring-1 ring-black/15 transition-colors hover:bg-[#ffda1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]"
+              >
+                {clientLink?.copied ? "Client link copied!" : "Create client link"}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
+
+      {linkError ? (
+        <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          {linkError}
+        </p>
+      ) : null}
+
+      {clientLink ? (
+        <div className="mt-3 rounded-lg border border-black/10 bg-[#fafaf9] p-3 text-xs text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-[#0b0b0c]">
+              {clientLink.copied ? "Link copied to clipboard" : "Shareable client link ready"} ({clientLink.count} question{clientLink.count === 1 ? "" : "s"}
+              {clientLink.left > 0 ? `, ${clientLink.left} left out to keep the link short` : ""})
+            </span>
+            <a
+              href={clientLink.url}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[#0b0b0c] underline"
+            >
+              Open link &rarr;
+            </a>
+          </div>
+          <p className="mt-1.5 break-all font-mono text-[11px] text-slate-500">
+            {clientLink.url}
+          </p>
+        </div>
+      ) : null}
 
       {questions.length === 0 ? (
         <p className="mt-4 text-sm font-medium text-emerald-700">

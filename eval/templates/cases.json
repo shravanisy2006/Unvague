@@ -1,3 +1,278 @@
 {
-  "cases": []
+  "cases": [
+    {
+      "id": "campaign-1",
+      "type": "campaign",
+      "request": "Need a quick promo page for our upcoming festival sale. Make it look festive!",
+      "sections": { "offer": "mentioned", "dates": "notMentioned", "cta": "notMentioned", "terms": "notMentioned", "contact": "notMentioned" },
+      "shouldAsk": ["campaign-dates", "campaign-offer", "campaign-action"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague campaign request."
+    },
+    {
+      "id": "campaign-2",
+      "type": "campaign",
+      "request": "Launching a limited time New Year promotion. Need a landing page ASAP.",
+      "sections": { "offer": "notMentioned", "dates": "notMentioned", "cta": "notMentioned", "terms": "notMentioned", "contact": "notMentioned" },
+      "shouldAsk": ["campaign-dates", "campaign-offer", "campaign-action"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague, no offer or dates."
+    },
+    {
+      "id": "campaign-3",
+      "type": "campaign",
+      "request": "We are running a Diwali sale with 20% off on all kurtis valid till 10 Nov. Add a Shop now button and our WhatsApp number.",
+      "sections": { "offer": "mentioned", "dates": "mentioned", "cta": "mentioned", "terms": "notMentioned", "contact": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: offer, end date, CTA, and WhatsApp contact are all mentioned."
+    },
+    {
+      "id": "campaign-4",
+      "type": "campaign",
+      "request": "Need a Christmas offer page for our studio: Buy 1 get 1 on yoga passes. People should register using a form.",
+      "sections": { "offer": "mentioned", "dates": "notMentioned", "cta": "mentioned", "terms": "notMentioned", "contact": "notMentioned" },
+      "shouldAsk": ["campaign-dates"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: offer and register CTA mentioned, dates missing."
+    },
+    {
+      "id": "campaign-5",
+      "type": "campaign",
+      "request": "Making a launch offer campaign page from 15 Jan until 31 Jan. Offer is flat 15% off with free delivery, subject to terms and conditions. Visitors click Claim coupon and can call us on our contact number.",
+      "sections": { "offer": "mentioned", "dates": "mentioned", "cta": "mentioned", "terms": "mentioned", "contact": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Detailed campaign covering all 5 sections and all 3 questions."
+    },
+    {
+      "id": "campaign-6",
+      "type": "campaign",
+      "request": "Diwali dhamaka promo for our bakery hampers! Flat 25% discount only till 5 Nov. Users can book now on WhatsApp.",
+      "sections": { "offer": "mentioned", "dates": "mentioned", "cta": "mentioned", "terms": "notMentioned", "contact": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Tricky cross-type: mentions bakery hampers, but it is a limited-time promo campaign."
+    },
+
+    {
+      "id": "cafe-1",
+      "type": "cafe",
+      "request": "Hi! Need a modern website for my cafe. Keep it simple, just a few pages. Can you do it ASAP?",
+      "sections": { "home": "notMentioned", "menu": "notMentioned", "location": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["cafe-ordering", "cafe-menu-content", "cafe-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague cafe request."
+    },
+    {
+      "id": "cafe-2",
+      "type": "cafe",
+      "request": "We are opening a small coffee shop and need a clean website soon.",
+      "sections": { "home": "notMentioned", "menu": "notMentioned", "location": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["cafe-ordering", "cafe-menu-content", "cafe-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague coffee shop request."
+    },
+    {
+      "id": "cafe-3",
+      "type": "cafe",
+      "request": "Need a website for our bakery in Baner. Show the homepage, our menu, and our address and opening hours. I will send photos later.",
+      "sections": { "home": "mentioned", "menu": "mentioned", "location": "mentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["cafe-ordering", "cafe-menu-content"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: homepage, menu, address, hours, and photos mentioned."
+    },
+    {
+      "id": "cafe-4",
+      "type": "cafe",
+      "request": "Restaurant website needed: show dishes with prices, Zomato and Swiggy links, and our phone number for contact.",
+      "sections": { "home": "notMentioned", "menu": "mentioned", "location": "notMentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["cafe-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: menu, prices, Zomato/Swiggy, and contact mentioned; photos not mentioned."
+    },
+    {
+      "id": "cafe-5",
+      "type": "cafe",
+      "request": "Building a site for Spice Courtyard restaurant. Pages: Home, Menu, Location with Google Maps and timings, Contact us, and Privacy policy. View only menu, owner will send the menu with prices, and we have photos ready.",
+      "sections": { "home": "mentioned", "menu": "mentioned", "location": "mentioned", "contact": "mentioned", "privacy": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Detailed cafe request covering all 5 sections and all 3 questions."
+    },
+    {
+      "id": "cafe-6",
+      "type": "cafe",
+      "request": "Bhai ek bistro website chahiye, table booking aur WhatsApp ordering dono ho. Menu aur timings dikhana hai, pics baad me bhejenge.",
+      "sections": { "home": "notMentioned", "menu": "mentioned", "location": "mentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["cafe-menu-content"],
+      "labelledBy": "Manasvi",
+      "note": "Tricky Hinglish cafe request."
+    },
+
+    {
+      "id": "school-1",
+      "type": "school",
+      "request": "Need a professional website for our new coaching institute. Please finish quickly.",
+      "sections": { "home": "notMentioned", "about": "notMentioned", "admissions": "notMentioned", "notices": "notMentioned", "gallery": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["school-admissions", "school-updates", "school-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague coaching institute request."
+    },
+    {
+      "id": "school-2",
+      "type": "school",
+      "request": "Looking for a simple school website for parents and students.",
+      "sections": { "home": "notMentioned", "about": "notMentioned", "admissions": "notMentioned", "notices": "notMentioned", "gallery": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["school-admissions", "school-updates", "school-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague school request."
+    },
+    {
+      "id": "school-3",
+      "type": "school",
+      "request": "We need a school website with an About us page, Admissions section where parents can download the admission form, and a Contact page.",
+      "sections": { "home": "notMentioned", "about": "mentioned", "admissions": "mentioned", "notices": "notMentioned", "gallery": "notMentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["school-updates", "school-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: about, admissions download form, and contact mentioned."
+    },
+    {
+      "id": "school-4",
+      "type": "school",
+      "request": "College site needed with Home page, Notices and circulars, and a campus Gallery. Staff will update notices via an admin panel.",
+      "sections": { "home": "mentioned", "about": "notMentioned", "admissions": "notMentioned", "notices": "mentioned", "gallery": "mentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["school-admissions", "school-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: home, notices, gallery, and staff CMS mentioned."
+    },
+    {
+      "id": "school-5",
+      "type": "school",
+      "request": "Create a website for Bright Horizon Academy with Home, Principal's message and history, Online admission form, Notices and events, Gallery (no student photos, only campus), Contact us, and Privacy policy. Staff will update notices.",
+      "sections": { "home": "mentioned", "about": "mentioned", "admissions": "mentioned", "notices": "mentioned", "gallery": "mentioned", "contact": "mentioned", "privacy": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Detailed school request covering all 7 sections and all 3 questions."
+    },
+    {
+      "id": "school-6",
+      "type": "school",
+      "request": "Coaching academy ke liye website chahiye—admissions fees, circulars aur gallery ke saath. Parents WhatsApp pe contact kar sakein.",
+      "sections": { "home": "notMentioned", "about": "notMentioned", "admissions": "mentioned", "notices": "mentioned", "gallery": "mentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["school-admissions", "school-updates", "school-photos"],
+      "labelledBy": "Manasvi",
+      "note": "Tricky Hinglish coaching academy request."
+    },
+
+    {
+      "id": "ecommerce-1",
+      "type": "ecommerce",
+      "request": "I want to build an online store to sell clothes. Make it modern and user-friendly.",
+      "sections": { "home": "notMentioned", "products": "notMentioned", "productPage": "notMentioned", "cart": "notMentioned", "checkout": "notMentioned", "returns": "notMentioned", "shipping": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["ecommerce-payment", "ecommerce-delivery", "ecommerce-products"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague e-commerce request."
+    },
+    {
+      "id": "ecommerce-2",
+      "type": "ecommerce",
+      "request": "Need an ecommerce website for my boutique. Launch next month.",
+      "sections": { "home": "notMentioned", "products": "notMentioned", "productPage": "notMentioned", "cart": "notMentioned", "checkout": "notMentioned", "returns": "notMentioned", "shipping": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["ecommerce-payment", "ecommerce-delivery", "ecommerce-products"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague boutique request."
+    },
+    {
+      "id": "ecommerce-3",
+      "type": "ecommerce",
+      "request": "Building an online shop for 80 handmade sarees. Need product listing, cart, and UPI plus cash on delivery at checkout.",
+      "sections": { "home": "notMentioned", "products": "mentioned", "productPage": "notMentioned", "cart": "mentioned", "checkout": "mentioned", "returns": "notMentioned", "shipping": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["ecommerce-delivery"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: 80 sarees, product listing, cart, UPI/COD mentioned; delivery area missing."
+    },
+    {
+      "id": "ecommerce-4",
+      "type": "ecommerce",
+      "request": "Online store for skincare: Home page, catalogue, shipping across India via courier, and a returns policy.",
+      "sections": { "home": "mentioned", "products": "mentioned", "productPage": "notMentioned", "cart": "notMentioned", "checkout": "notMentioned", "returns": "mentioned", "shipping": "mentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["ecommerce-payment", "ecommerce-products"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: home, catalogue, pan-India shipping, returns mentioned; payment and count missing."
+    },
+    {
+      "id": "ecommerce-5",
+      "type": "ecommerce",
+      "request": "Full e-commerce site for 120 clothing items: Home, Product list, Product page, Cart, Checkout with Razorpay UPI and cards, Returns and refund policy, Shipping across India, Contact us, and Privacy policy.",
+      "sections": { "home": "mentioned", "products": "mentioned", "productPage": "mentioned", "cart": "mentioned", "checkout": "mentioned", "returns": "mentioned", "shipping": "mentioned", "contact": "mentioned", "privacy": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Detailed e-commerce request covering all 9 sections and all 3 questions."
+    },
+    {
+      "id": "ecommerce-6",
+      "type": "ecommerce",
+      "request": "We run a bakery and want to sell cookies online across India with cart, checkout, UPI, and 40 products in our catalogue.",
+      "sections": { "home": "notMentioned", "products": "mentioned", "productPage": "notMentioned", "cart": "mentioned", "checkout": "mentioned", "returns": "notMentioned", "shipping": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Tricky cross-type: mentions bakery, but it is an online store with cart, checkout, and 40 products."
+    },
+
+    {
+      "id": "service-1",
+      "type": "service",
+      "request": "Need a clean website for my dental clinic. Nothing fancy, just the basics.",
+      "sections": { "home": "notMentioned", "services": "notMentioned", "booking": "notMentioned", "reviews": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["service-booking", "service-pricing", "service-area"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague clinic request."
+    },
+    {
+      "id": "service-2",
+      "type": "service",
+      "request": "Looking for a website for our plumbing and repair service.",
+      "sections": { "home": "notMentioned", "services": "notMentioned", "booking": "notMentioned", "reviews": "notMentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["service-booking", "service-pricing", "service-area"],
+      "labelledBy": "Manasvi",
+      "note": "Short and vague repair service request."
+    },
+    {
+      "id": "service-3",
+      "type": "service",
+      "request": "Salon website needed: show our services and prices, let people book appointments on WhatsApp, and show our address.",
+      "sections": { "home": "notMentioned", "services": "mentioned", "booking": "mentioned", "reviews": "notMentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["service-area"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: services, prices, WhatsApp booking, and address mentioned; service area/hours missing."
+    },
+    {
+      "id": "service-4",
+      "type": "service",
+      "request": "Fitness studio website with Home page, Google reviews, and an enquiry form. We serve Pune city only.",
+      "sections": { "home": "mentioned", "services": "notMentioned", "booking": "mentioned", "reviews": "mentioned", "contact": "notMentioned", "privacy": "notMentioned" },
+      "shouldAsk": ["service-pricing"],
+      "labelledBy": "Manasvi",
+      "note": "Medium detail: home, enquiry form, reviews, and city mentioned; pricing missing."
+    },
+    {
+      "id": "service-5",
+      "type": "service",
+      "request": "Website for our spa: Home, Services and starting from rates, Booking calendar with time slots, Client reviews, Contact us, and Privacy policy. Serving South Mumbai daily 10am to 8pm.",
+      "sections": { "home": "mentioned", "services": "mentioned", "booking": "mentioned", "reviews": "mentioned", "contact": "mentioned", "privacy": "mentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Detailed service request covering all 6 sections and all 3 questions."
+    },
+    {
+      "id": "service-6",
+      "type": "service",
+      "request": "Photography studio site chahiye with packages, testimonials, and WhatsApp booking. We cover Pune and Mumbai.",
+      "sections": { "home": "notMentioned", "services": "mentioned", "booking": "mentioned", "reviews": "mentioned", "contact": "mentioned", "privacy": "notMentioned" },
+      "shouldAsk": [],
+      "labelledBy": "Manasvi",
+      "note": "Tricky Hinglish service request."
+    }
+  ]
 }

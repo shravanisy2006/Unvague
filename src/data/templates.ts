@@ -205,7 +205,7 @@ export const TEMPLATES: Record<BusinessType, BusinessTemplate> = {
 
   service: {
     type: "service",
-    label: "Service business",
+    label: "Service business site (clinic, salon, agency)",
     detectWords: [
       "salon", "spa", "clinic", "doctor", "dentist", "plumber", "plumbing", "electrician", "repair", "repairs",
       "consultant", "consulting", "agency", "lawyer", "gym", "fitness", "studio", "photographer", "services",
