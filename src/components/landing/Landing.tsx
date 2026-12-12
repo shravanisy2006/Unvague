@@ -182,21 +182,109 @@ export function TryItIntro() {
   );
 }
 
+const REPO = "https://github.com/shravanisy2006/Unvague";
+
+const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Try it", href: "#try" },
+      { label: "How it works", href: "#how" },
+      { label: "Proof", href: "#proof" },
+      { label: "The story", href: "#story" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "README", href: `${REPO}#readme` },
+      { label: "Evaluation results", href: `${REPO}/blob/main/eval/results/latest.md` },
+      { label: "Source code", href: REPO },
+      { label: "Privacy and safety", href: `${REPO}#privacy-and-safety` },
+    ],
+  },
+];
+
+const WORKS_FOR = ["Cafés and restaurants", "Schools and coaching", "Online shops", "Service businesses", "Sales and campaigns"];
+
 export function SiteFooter() {
   return (
-    <footer className="border-t border-black/10 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-10 font-mono text-xs text-[#0b0b0c]/55 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>
-          <span className="font-display text-sm font-bold text-[#0b0b0c]">unvague</span> · Team Pixels · Shravani Yalagatti &amp;
-          Manasvi Kantanavar
-        </p>
-        <p className="flex flex-wrap gap-5">
-          <span>Nothing stored · client text is data, not instructions</span>
-          <a className="underline hover:text-[#0b0b0c]" href="https://github.com/shravanisy2006/Unvague">
-            source
-          </a>
-        </p>
+    <footer className="bg-white">
+      {/* Three quick actions */}
+      <div className="bg-[#0b0b0c] text-white">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-3 sm:px-8">
+          <div>
+            <p className="font-display text-lg font-bold">Have a vague client message?</p>
+            <p className="mt-1 text-sm text-white/75">Paste a message or a whole WhatsApp chat. No sign-up.</p>
+            <a href="#try" className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[#ffe14d] px-4 text-sm font-semibold text-[#0b0b0c] hover:bg-[#ffd400]">
+              Review a message
+            </a>
+          </div>
+          <div>
+            <p className="font-display text-lg font-bold">Let the client answer</p>
+            <p className="mt-1 text-sm text-white/75">
+              Send a link with the top questions. They tap their answers and copy them back. Nothing is stored on a server.
+            </p>
+          </div>
+          <div>
+            <p className="font-display text-lg font-bold">Found a bug or have an idea?</p>
+            <p className="mt-1 text-sm text-white/75">Tell us on GitHub. Please don&apos;t paste real client details.</p>
+            <a
+              href={`${REPO}/issues`}
+              className="mt-4 inline-flex min-h-10 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Open an issue
+            </a>
+          </div>
+        </div>
       </div>
+
+      {/* Link columns */}
+      <div className="bg-[#1c1c1f] text-white">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-5 py-12 sm:px-8 lg:grid-cols-4">
+          <div className="col-span-2 lg:col-span-1">
+            <p className="font-display text-2xl font-bold tracking-tight">
+              <span className="text-white/45">vague</span> <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">to</span>{" "}
+              <span className="rounded-sm bg-[#ffe14d] px-1.5 text-[#0b0b0c]">unvague</span>
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              Turns a vague client message into a clear brief, without guessing. Every fact comes with the client&apos;s own words.
+            </p>
+            <p className="mt-3 text-sm text-white/75">No account. Nothing stored.</p>
+          </div>
+          {FOOTER_COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60">{col.title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {col.links.map((l) => (
+                  <li key={l.label}>
+                    <a href={l.href} className="text-[15px] text-white/90 hover:text-[#ffe14d] hover:underline">
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+          <div className="col-span-2 lg:col-span-1">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60">Works for</p>
+            <ul className="mt-4 space-y-2.5 text-[15px] text-white/90">
+              {WORKS_FOR.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p>
+              Team Pixels · Shravani Yalagatti &amp; Manasvi Kantanavar · We Code Coders CodeCrafters India 2026
+            </p>
+            <p>Client text is data, not instructions.</p>
+          </div>
+        </div>
+      </div>
+
       <FooterWordmark />
       <p className="-mt-6 pb-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-black/70">
         Move the lens. Vague things come into focus.
