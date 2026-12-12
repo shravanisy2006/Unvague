@@ -18,6 +18,7 @@ import { ChecklistEditor } from "./ChecklistEditor";
 import { ExportButtons } from "./ExportButtons";
 import { FirstUseTip } from "./FirstUseTip";
 import { KickoffGateCard } from "./KickoffGateCard";
+import { ClientLinkButton } from "./ClientLinkButton";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { ReadinessBadge } from "./ReadinessBadge";
 import { ReplyChangeLog, DeltaPill, scoreDelta } from "./ReplyChangeLog";
@@ -109,6 +110,8 @@ export function UnvagueWorkspace() {
   const selectedDecision =
     selectedDecisionKey !== null ? ws.decisions.find((d) => d.key === selectedDecisionKey) ?? null : null;
   const alreadyReviewed = draftRequest.trim() === reviewedText.trim();
+  // Core questions, then the extra ones for this business type (Improvement 3).
+  const allQuestions = [...ws.questions, ...ws.businessQuestions];
   const gate = kickoffGate(ws);
   const lastRound = ws.changeLog.length > 0 ? ws.changeLog[ws.changeLog.length - 1] : null;
   const stepIndex = STEP_ORDER.indexOf(step);
@@ -184,7 +187,7 @@ export function UnvagueWorkspace() {
   const badge: Record<Step, string | null> = {
     message: null,
     review: `${ws.readiness.confirmed}/${ws.readiness.total}`,
-    questions: ws.questions.length > 0 ? String(ws.questions.length) : null,
+    questions: allQuestions.length > 0 ? String(allQuestions.length) : null,
     reply: ws.pendingReply.length > 0 ? `${ws.pendingReply.length} new` : ws.changeLog.length > 0 ? "done" : null,
     brief: null,
   };
@@ -427,12 +430,15 @@ export function UnvagueWorkspace() {
           {step === "questions" ? (
             <div className="max-w-3xl">
               <QuestionsPanel
-                questions={ws.questions}
+                questions={allQuestions}
                 highlightedQuestionId={highlightedQuestionId}
                 onEditQuestion={editQuestion}
                 whatsappText={clientMessage(ws, "chat")}
                 emailText={clientMessage(ws, "email")}
               />
+              <div className="mt-5">
+                <ClientLinkButton ws={ws} />
+              </div>
             </div>
           ) : null}
 
