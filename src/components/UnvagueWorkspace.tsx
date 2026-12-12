@@ -5,7 +5,7 @@
 // "what to do here" line and a Next button, so a first-time visitor always
 // knows where they are and what comes next.
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { clientMessage, kickoffGate, TEMPLATES } from "@/engine";
 import { SAMPLES } from "@/data/samples";
 import { cafeSample } from "@/data/sampleReview";
@@ -84,6 +84,14 @@ export function UnvagueWorkspace() {
 
   const hasUnsavedDraft = draftRequest.trim().length > 0 && draftRequest !== cafeSample.request;
 
+  // Saved in this browser with the review, so a refresh brings everything back.
+  const screenState = useMemo(() => ({ draft: draftRequest, liveRun: liveRunFlag }), [draftRequest, liveRunFlag]);
+  const handleRestore = useCallback((saved: { draft: string; liveRun: boolean }) => {
+    setDraftRequest(saved.draft);
+    setLiveRun(saved.liveRun);
+    setStep("review");
+  }, []);
+
   const {
     ws,
     loading,
@@ -110,7 +118,17 @@ export function UnvagueWorkspace() {
     setBusinessType,
     decideSection,
     reviewedText,
-  } = useWorkspace({ hasUnsavedDraft });
+    canSave,
+    clearSaved,
+  } = useWorkspace({ hasUnsavedDraft, screenState, onRestore: handleRestore });
+
+  const handleClearSaved = () => {
+    clearSaved();
+    setSelectedDecisionKey(null);
+    setSelectedFlag(null);
+    setShowAssumptionTrap(false);
+    setStep("message");
+  };
 
   // When the AI fails on the café text, the server answers with the stored review
   // (fromSample). That must still be labelled as stored, not as a live review.
@@ -310,6 +328,14 @@ export function UnvagueWorkspace() {
                   Paste your own message →
                 </button>
               </span>
+              {canSave ? (
+                <span className="w-full text-xs text-black/70">
+                  Saved in this browser only, so a refresh keeps your work.{" "}
+                  <button type="button" onClick={handleClearSaved} className="font-medium text-[#0b0b0c] underline">
+                    Clear saved review
+                  </button>
+                </span>
+              ) : null}
             </div>
           ) : null}
           {step !== "message" && loadingAction === "request" ? <ReviewProgress masked={hideContacts} /> : null}
@@ -387,7 +413,13 @@ export function UnvagueWorkspace() {
                 disabled={loading}
               />              <BusinessTypePicker value={ws.business} onChange={setBusinessType} />
               <div id="client-request-help" className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-black/70">
-                <span>Nothing is stored. Don&apos;t paste passwords or bank details.</span>
+                <span>
+                  Nothing is stored on our server. The text is sent to Google Gemini (free tier) for the review, so
+                  don&apos;t paste anything confidential.{" "}
+                  <a href="/privacy" className="font-medium text-[#0b0b0c] underline">
+                    Privacy
+                  </a>
+                </span>
                 <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-black/70">
                   <input
                     type="checkbox"

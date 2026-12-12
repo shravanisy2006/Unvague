@@ -7,7 +7,8 @@
 //   5. only Pages/Features may be "Not applicable", and only if the client never mentioned them
 //   6. a one-word quote ("Content") is too thin to confirm anything (except a deliverable: "website")
 //   7. a date next to an event ("webinar on 20 Feb") is not a confirmed deadline
-//   8. "Content needed" is only confirmed if the client names actual content (text, photos, menu…)
+//   8. "Content needed" is only confirmed if the client names actual content (text, photos, menu…);
+//      "Constraints" only if the quote states a limit (budget, platform, must/only/no…), else Missing
 //   9. extra quotes (chats) must each be found in the text, else they are dropped
 //  10. a later message that changes an earlier one makes the decision a Conflict,
 //      but only if both phrases are found and the earlier one really comes first
@@ -28,6 +29,11 @@ const QUOTE_NOT_FOUND =
   "The AI's supporting words could not be found in the text, so this is treated as not stated.";
 
 const STATUS_WORD = { confirmed: "confirmed", unclear: "unclear" } as const;
+
+// Signs that a quote states a real limit: a number or money, a platform or tool, a rule word,
+// a language, a colour or brand rule. "Constraints" is only confirmed when one is quoted.
+const CONSTRAINT_WORDS =
+  /(\d|₹|\b(rs|inr|rupees?|lakh|lakhs|k|budget|cost|price|wordpress|shopify|wix|squarespace|webflow|android|iphone|ios|play store|app store|domain|hosting|server|upi|razorpay|paytm|cash on delivery|cod|must|only|no|not|never|without|don't|dont|avoid|should|has to|have to|need to|english|hindi|marathi|colou?rs?|black|white|red|blue|green|yellow|orange|pink|purple|brown|grey|gray|dark|light|font|brand|guidelines?|style guide|mobile|responsive|accessible|accessibility|seo|gst|legal|privacy)\b)/i;
 
 // Words that name real content. "Content needed" is only confirmed when one of them is quoted.
 const CONTENT_WORDS =
@@ -140,6 +146,17 @@ export function applyGuardrails(
       });
       status = "unclear";
       note = `"${quote.text}" does not say which content (text, photos, prices…) will be provided.`;
+    }
+
+    // Constraints: "salon ke liye" (for the salon) is not a limit of any kind, so it is not stated.
+    if (status === "confirmed" && key === "constraints" && !CONSTRAINT_WORDS.test(quote.text)) {
+      events.push({
+        key,
+        kind: "constraintNotNamed",
+        aiClaim: quote.text,
+        message: `The AI marked Constraints as confirmed from "${quote.text}", but those words state no budget, platform or rule, so Constraints is Missing.`,
+      });
+      return { ...base, status: "missing", confirmedBy: null, quote: null, note: "No budget, platform, style or other limit is stated.", vagueTerms: [], eventWord: null, quotes: [] };
     }
 
     // Extra quotes (chats): keep only those really in the text, no overlaps, max 3 in total.

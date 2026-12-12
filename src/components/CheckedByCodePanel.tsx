@@ -22,6 +22,7 @@ const EVENT_LABEL: Record<GuardrailEvent["kind"], string> = {
   eventDate: "That date is when an event happens, not when the work is due, so Confirmed became Unclear",
   changedLater: "A later message changes an earlier one, so it is a Conflict until you decide",
   contentNotNamed: "No actual content (text, photos, menu…) is named, so Confirmed became Unclear",
+  constraintNotNamed: "The quote states no budget, platform or rule, so Constraints is Missing",
 };
 
 const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
@@ -34,6 +35,7 @@ const SHORT_LABEL: Record<GuardrailEvent["kind"], string> = {
   eventDate: "lowered to Unclear, that is an event date, not a due date",
   changedLater: "marked as a change, a later message differs from an earlier one",
   contentNotNamed: "lowered to Unclear, no actual content is named",
+  constraintNotNamed: "removed, the quote states no limit",
 };
 
 export function CheckedByCodePanel({ decisions, guardrailLog }: CheckedByCodePanelProps) {

@@ -3,7 +3,7 @@
 // Client-only workspace state hook (B1). Holds the Workspace in memory only
 // and routes every state change through the pure functions in "@/engine".
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   applyDecidedReplyUpdates,
   applyUserAnswer,
@@ -42,10 +42,14 @@ export interface MaskedCounts {
 
 export interface UseWorkspaceOptions {
   hasUnsavedDraft?: boolean;
+  /** Screen state saved with the review (the message box text, whether the last review was live). */
+  screenState?: SavedScreenState;
+  /** Called once if a saved review was restored from this browser. */
+  onRestore?: (screen: SavedScreenState) => void;
 }
 
 export function useWorkspace(options: UseWorkspaceOptions = {}) {
-  const { hasUnsavedDraft = false } = options;
+  const { hasUnsavedDraft = false, screenState, onRestore } = options;
 
   const [ws, setWs] = useState<Workspace>(() => createWorkspace(sampleReview));
   const [loadingAction, setLoadingAction] = useState<LoadingAction>(null);
@@ -59,6 +63,18 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
 
   const lastFailedActionRef = useRef<(() => Promise<boolean>) | null>(null);
 
+  /** Deletes the saved review from this browser and goes back to the café sample. */
+  const clearSaved = useCallback(() => {
+    removeSaved();
+    setWs(createWorkspace(sampleReview));
+    setReviewedText(cafeSample.request);
+    setFromSample(false);
+    setActiveSampleId(cafeSample.id);
+    setError(null);
+    setMaskedCounts(null);
+    onRestore?.({ draft: cafeSample.request, liveRun: false });
+  }, [onRestore]);
+
   const hasUnsavedWork =
     hasUnsavedDraft ||
     Object.keys(ws.userAnswers).length > 0 ||
@@ -69,8 +85,49 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     ws.analysis.reply !== null ||
     ws.analysis.request !== cafeSample.request;
 
+  // Save in this browser (local storage only, never a server). Restore once on load.
+  const [restoreChecked, setRestoreChecked] = useState(false);
+  const [canSave, setCanSave] = useState(false);
+  const notifyRestore = useEffectEvent((screen: SavedScreenState) => onRestore?.(screen));
+
   useEffect(() => {
-    if (!hasUnsavedWork) return;
+    // Read after the first paint, so the server-rendered page and the browser agree.
+    const id = window.setTimeout(() => {
+      const saved = loadSaved();
+      if (saved) {
+        setWs(saved.ws);
+        setReviewedText(saved.reviewedText);
+        setFromSample(saved.fromSample);
+        setActiveSampleId(saved.activeSampleId);
+        setHideContacts(saved.hideContacts);
+        notifyRestore(saved.screen);
+      }
+      setCanSave(storageWorks());
+      setRestoreChecked(true);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    if (!restoreChecked || !canSave) return; // never overwrite a saved review before it was read
+    if (!hasUnsavedWork) {
+      removeSaved(); // nothing of the user's yet (the untouched café sample): nothing to keep
+      return;
+    }
+    writeSaved({
+      v: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      ws,
+      reviewedText,
+      fromSample,
+      activeSampleId,
+      hideContacts,
+      screen: screenState ?? { draft: reviewedText, liveRun: false },
+    });
+  }, [restoreChecked, canSave, hasUnsavedWork, ws, reviewedText, fromSample, activeSampleId, hideContacts, screenState]);
+
+  useEffect(() => {
+    if (!hasUnsavedWork || canSave) return; // saved in this browser, so leaving loses nothing
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -79,7 +136,7 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedWork]);
+  }, [hasUnsavedWork, canSave]);
 
   const answer = useCallback((key: DecisionKey, text: string) => {
     setWs((prev) => applyUserAnswer(prev, key, text));
@@ -373,5 +430,87 @@ export function useWorkspace(options: UseWorkspaceOptions = {}) {
     reviewedText,
     setBusinessType,
     decideSection,
+    canSave,
+    clearSaved,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Saving in this browser (local storage). Never sent anywhere.
+// ---------------------------------------------------------------------------
+
+export interface SavedScreenState {
+  draft: string;
+  liveRun: boolean;
+}
+
+const SAVE_KEY = "unvague-saved-review";
+const SAVE_VERSION = 1;
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // forget after 30 days
+
+interface Saved {
+  v: number;
+  savedAt: string;
+  ws: Workspace;
+  reviewedText: string;
+  fromSample: boolean;
+  activeSampleId: string | null;
+  hideContacts: boolean;
+  screen: SavedScreenState;
+}
+
+const REQUIRED_WS_KEYS: (keyof Workspace)[] = [
+  "analysis", "decisions", "brief", "questions", "readiness", "checklist",
+  "userAnswers", "pendingReply", "changeLog", "business", "sections", "businessQuestions", "changeFlags",
+];
+
+function loadSaved(): Saved | null {
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Saved;
+    const fresh = Date.now() - Date.parse(saved.savedAt) < MAX_AGE_MS;
+    const shapeOk =
+      saved.v === SAVE_VERSION &&
+      typeof saved.reviewedText === "string" &&
+      typeof saved.ws?.analysis?.request === "string" &&
+      Array.isArray(saved.ws.decisions) &&
+      saved.ws.decisions.length === 9 &&
+      REQUIRED_WS_KEYS.every((k) => saved.ws[k] !== undefined) &&
+      typeof saved.screen?.draft === "string";
+    if (!fresh || !shapeOk) {
+      window.localStorage.removeItem(SAVE_KEY); // old or broken: start clean
+      return null;
+    }
+    return saved;
+  } catch {
+    return null; // storage blocked or unreadable: just don't restore
+  }
+}
+
+function writeSaved(saved: Saved) {
+  try {
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+  } catch {
+    /* storage full or blocked (private mode): keep working without saving */
+  }
+}
+
+function storageWorks(): boolean {
+  try {
+    const k = "unvague-test";
+    window.localStorage.setItem(k, "1");
+    window.localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeSaved() {
+  try {
+    window.localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* nothing to do */
+  }
 }

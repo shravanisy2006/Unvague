@@ -1,0 +1,38 @@
+# Runs the checks on every push and pull request, so a broken change is caught
+# before it reaches the live site. Needs no secrets: the tests never call the AI.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        # Next.js makes some types (like LayoutProps) itself; generate them first on a fresh copy.
+        run: npx next typegen && npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      - name: Business-template evaluation (no AI)
+        run: npm run eval:templates
+      - name: Build
+        run: npm run build

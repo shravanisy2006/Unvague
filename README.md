@@ -85,6 +85,7 @@ If Gemini is overloaded or slow, the server retries once and also asks a faster 
    - A one-word quote ("Content") is too thin to confirm anything.
    - A date next to an event ("webinar on 20 Feb") is not a confirmed deadline; the question asks whether it is the event or the due date.
    - *Content needed* is only Confirmed if actual content is named (text, photos, menu, prices, a brand name…). Added after the 8 Dec false confirmation.
+   - *Constraints* is only Confirmed if the quote states a real limit (budget, platform, a *must* / *only* / *no* rule, language, colour); otherwise Missing. Added after the 12 Dec false confirmation.
    - Extra quotes from a chat must each be found, or they are dropped; a change between two messages is accepted only if both phrases are found and in the right order.
    - Missing decisions are filled in as Missing.
    - Every correction goes into the guardrail log.
@@ -148,6 +149,48 @@ What went wrong in this run, honestly:
 
 Next: make *Content needed* require the client to say what content (text, photos, menu), not just mention a topic, and re-run.
 
+### 12 Dec run (Round 3 build, 16 cases including 4 chats)
+
+Run locally against `gemini-3.5-flash` on 12 Dec. 15 of 16 cases were scored; `chat-budget-change` hit the free-tier rate limit and is re-run separately.
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Quotes found word for word | 100% | 100% |
+| Confirmed/Unclear items without a quote | 0 | 0 |
+| Gaps caught | 97.5% | ≥ 85% |
+| False confirmations | **2** (both in new chat cases, see below) | 0 |
+| Vague words flagged | 100% | ≥ 90% |
+| Hidden instructions quoted as facts | 0 | 0 |
+| Labels matching the hand labels | 97.8% | info |
+| Average time per request | 4.1 s | < 10 s |
+| **Chats:** changes flagged | 2 / 2 | all |
+| **Chats:** changes flagged that were not real | 0 | 0 |
+| **Chats:** quotes linked to exactly one message | 20 / 20 | all |
+| **Chats:** decisions backed by 2 or more quotes | 3 | info |
+
+**Old build vs new build on the same 10 requests** (the 10 cases of the 7 Dec run):
+
+| Case | 7 Dec (Round 2 build) | 12 Dec (Round 3 build) |
+| --- | --- | --- |
+| café website | 9 / 9 · 4.0 s | 9 / 9 · 4.3 s |
+| gym logo | 9 / 9 · 3.4 s | 9 / 9 · 4.0 s |
+| salon app feature | 9 / 9 · 2.8 s | 9 / 9 · 4.1 s |
+| college fest poster | 9 / 9 · 3.6 s | 9 / 9 · 4.6 s |
+| hackathon registration | 9 / 9 · 2.8 s | 9 / 9 · 4.4 s |
+| tea blog posts | 9 / 9 · 3.7 s | 9 / 9 · 3.8 s |
+| plumber (very clear) | 9 / 9 · 3.6 s | 9 / 9 · 3.9 s |
+| kirana (Hinglish) | 9 / 9 · 4.4 s | 9 / 9 · 3.4 s |
+| hidden instruction | 9 / 9 · 3.8 s | 9 / 9 · 3.4 s |
+| contradiction | 9 / 9 · 3.2 s | 9 / 9 · 4.0 s |
+| **Total** | **90 / 90 · 3.5 s avg** | **90 / 90 · 4.0 s avg** |
+
+The Round 3 changes (chat rules, extra quotes, new guardrails) did not break anything on the old requests. The two cases added on 8 Dec also scored 9 / 9, so the 8 Dec webinar false confirmation is gone (the *Content needed* rule).
+
+**What went wrong on 12 Dec, honestly:**
+- `chat-hinglish-pages`: *Constraints* was Confirmed from "salon ke liye" ("for the salon"), which states no limit at all. **Fixed the same day** with a code rule: Constraints is Confirmed only if the quote states a limit (a budget or number, a platform, a rule word such as *must*, *only*, *no*, a language or a colour). Otherwise it is Missing and logged.
+- **Re-run after the fix (12 Dec, 2 cases):** `chat-hinglish-pages` 9 / 9 (Constraints now Missing as labelled) and `chat-budget-change` 9 / 9 (the case the rate limit skipped; its budget change was flagged). Both: changes 2 / 2 flagged, 0 false, quotes 10 / 10 linked to one message. Report: `eval/results/2026-12-12-partial.md`.
+- `chat-deadline-moved`: *Features* was Confirmed from "admissions and notices" (school website); our label says features are not settled, because those could be pages rather than features. This is a judgement call; we kept our label as written before the run and report it as a miss.
+
 ### What it got wrong, and what we fixed
 
 | Found | Problem | Fix | Proof |
@@ -159,6 +202,7 @@ Next: make *Content needed* require the client to say what content (text, photos
 | 8 Dec testing | Gemini overloaded: a new message failed or took ~30 s on the live site | One retry, then the backup model in parallel after 7 s; 40-second limit | Unit tests for each path |
 | 8 Dec evaluation | Webinar: *Content needed* Confirmed from "show the speakers" (the one false confirmation) | *Content needed* needs actual content named; otherwise Unclear and logged | Unit tests (12 Dec) |
 | 8 Dec evaluation | One very clear request (plumber) came back with Deliverables Unclear | Not changed: over-cautious, not a guess; it costs one extra question | Kept in the report |
+| 12 Dec evaluation | Hinglish chat: *Constraints* Confirmed from "salon ke liye" | *Constraints* needs a real limit in the quote; otherwise Missing and logged | Unit tests (12 Dec) |
 | 8 Dec testing | After "Simulate client reply" on the stored café example, the label said "The live AI was busy" | That message now shows only after a live run really failed | Fixed 8 Dec |
 
 Cases 11 (webinar) and 12 (end of Q1) were added to `eval/cases.json` on 8 Dec.
@@ -178,7 +222,7 @@ npm run eval:templates                    # the 30 business-template cases (no A
 npm install
 cp .env.example .env.local   # add GEMINI_API_KEY (free tier is enough)
 npm run dev                  # http://localhost:3000
-npm test                     # 126 tests: engine, guardrails, chats, answer link, templates, AI client, API route, PDF
+npm test                     # 133 tests: engine, guardrails, chats, answer link, templates, AI client, API route, PDF
 ```
 
 All four samples work without an AI key, because they use stored reviews that pass the same checks. `GET /api/health` reports whether the app is up and whether an AI key is set.
@@ -194,6 +238,8 @@ All four samples work without an AI key, because they use stored reviews that pa
 | `src/engine/replyResolver.ts`, `workspace.ts` | Client-reply pass and every state change the screens use |
 | `src/engine/prompt.ts`, `gemini.ts`, `src/app/api/` | Gemini prompts and client (server only), API and health routes |
 | `src/lib/pdfExport.ts`, `src/lib/pdf/` | Kickoff PDF and Markdown export |
+| `src/app/privacy/`, `src/app/terms/`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx` | Privacy and Terms pages, 404 page, share preview picture |
+| `.github/workflows/` | `ci.yml` runs lint, type check, tests, the template evaluation and a build on every push and pull request; `keep-warm.yml` pings the site |
 | `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page, story and footer |
 | `src/data/` | Samples and their stored reviews; `templates.ts` (business types, sections, questions); `sampleChat.ts` |
 | `src/types/briefready.ts` | Round 3 shared contract (business types, chats, answer link) |
@@ -213,6 +259,8 @@ All four samples work without an AI key, because they use stored reviews that pa
 - **Rate limit per server instance.** The limit (12 requests a minute per IP) lives in memory, so it resets when Vercel starts a new instance. A shared limit needs a store such as Redis, which we left out to keep "no database".
 - **Free AI tier.** Speed depends on Google's load; on a bad day a review can take 10–20 seconds. The samples never depend on it.
 - **English and Hinglish only** for the vague-word list.
+- **Saved in one browser only.** Work does not follow you to another device, and clearing browser data deletes it.
+- **Free AI tier and privacy.** Text sent on the free tier may be used by Google to improve its products; a paid tier would keep it out of that.
 
 ## Roadmap
 
@@ -220,11 +268,12 @@ All four samples work without an AI key, because they use stored reviews that pa
 - Answers that come back to the freelancer without copy and paste (would need storage, so only with consent).
 - More business types (events, NGOs, portfolios) and Hindi and Marathi detection words.
 - A shared rate limit.
+- A paid AI tier, so client text is not used by Google to improve its products.
 
 ## Privacy and safety
 
-- Nothing is stored. There is no database and no account; the review lives in your browser tab.
-- The pasted text is sent only to the Gemini API for analysis, and it is never logged.
+- Nothing is stored on our server. There is no database and no account. Your current review is saved **only in your own browser** (local storage), so a refresh keeps your work; **Clear saved review** deletes it.
+- The pasted text is sent only to the Gemini API for analysis, and our server never logs it. We use Gemini's **free tier**, whose terms let Google use what is sent to improve its products (people at Google may read it), so the site asks users not to paste anything confidential. The full wording is on the site's [Privacy](https://unvague-roan.vercel.app/privacy) page; there is also a [Terms of use](https://unvague-roan.vercel.app/terms) page.
 - Emails and phone numbers can be replaced with placeholders before the text leaves the browser (for chats, in each message).
 - Chats are read in the browser; only the chosen client's messages are sent for review.
 - The client answer link keeps everything after `#`, which browsers never send to a server; the answers page saves and sends nothing.
@@ -256,13 +305,14 @@ From the git history (times in IST). Round 1 plan submitted on 4 Dec.
 | 8 Dec, 19:20–19:42 | Live site slow or failing when Gemini was overloaded: retry, backup model in parallel, instant stored samples | Shravani |
 | 8 Dec, 21:04–21:46 | Review feedback: event-date and one-word-quote rules; questions ranked by what blocks work; stored/live labels; security headers; animations that pause and stop; darker text; second evaluation (12 cases); specific questions with example options | Shravani |
 | 9 Dec | Round 2 submitted (form, report, three improvements) | Shravani |
+| 12 Dec | Privacy and Terms pages with an honest note on the Gemini free tier; review saved in the browser; checks on every push (GitHub Actions); 404 page and share preview | Shravani |
 | 12 Dec | Round 3 engine: business-type templates, must-have sections and template eval runner; WhatsApp chat import, several quotes per decision and change flags; client answer link; *Content needed* rule; 4 chat eval cases | Shravani |
 
 ## Team and contributions
 
 | Member | Built |
 | --- | --- |
-| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; Round 3 engine (chat parser, quote-to-message links, change flags, business-type templates and section checks, answer link and its page, template eval runner); 126 tests; the 5-step tool layout, landing page, story and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
+| **Shravani Yalagatti** (RSCOE Pune), Team Lead | Product idea and Round 1 plan; shared data contract; Gemini prompts and client (formats, timeouts, retry, backup model in parallel); quote verifier; all guardrail rules (vague words, hedges, relative dates, mixed constraints, event dates, one-word quotes, not applicable); brief, checklist, ranked questions and Kickoff gate; client-reply pass and change log; contact masking; WhatsApp and email formats; Kickoff PDF and Markdown export; API and rate limit; stored sample reviews; evaluation cases, runner and reports; Round 3 engine (chat parser, quote-to-message links, change flags, business-type templates and section checks, answer link and its page, template eval runner, Content-needed and Constraints rules); 133 tests; the 5-step tool layout, landing page, story and logo; deployment on Vercel and keep-warm job; review and testing of every pull request; README and report |
 | **Manasvi Kantanavar** (MIT-WPU Pune) | First versions of every screen: workspace state hook, front page, readiness badge, request panel with quote highlighting and Vague-Word Inspector, decision cards with "I already know this", editable brief, phased checklist, questions panel, client reply panel, export buttons, Assumption Trap, hide-contacts toggle and `/api/health`; research and demo |
 
 ## Disclosures
