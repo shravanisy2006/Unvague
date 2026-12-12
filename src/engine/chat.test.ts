@@ -163,3 +163,29 @@ it("a given brand name counts as content for a logo", () => {
   ).find((x) => x.key === "contentNeeded")!;
   expect(d.status).toBe("confirmed");
 });
+
+describe("Constraints must state a real limit (12 Dec false confirmation)", () => {
+  const run = (text: string, quote: string) =>
+    applyGuardrails(
+      { decisions: [{ key: "constraints", status: "confirmed", quote, source: "request", note: "", applies: true }], extraVagueTerms: [], newScope: [] },
+      { request: text, reply: null },
+      ["request"],
+    ).find((d) => d.key === "constraints")!;
+
+  it("'salon ke liye' (for the salon) is not a constraint", () => {
+    const d = run("Bhai mere salon ke liye website chahiye", "salon ke liye");
+    expect(d.status).toBe("missing");
+    expect(d.quote).toBeNull();
+  });
+
+  it.each([
+    ["Budget around 5000 rupees", "Budget around 5000 rupees"],
+    ["Go live on my existing domain", "on my existing domain"],
+    ["Must stay on WordPress, no login needed", "Must stay on WordPress, no login needed"],
+    ["Budget 30,000 rupees", "Budget 30,000 rupees"],
+    ["Works on Android and iPhone", "Android and iPhone"],
+    ["Use our brand colours, dark theme", "Use our brand colours"],
+  ])("'%s' stays confirmed", (text, q) => {
+    expect(run(text, q).status).toBe("confirmed");
+  });
+});
