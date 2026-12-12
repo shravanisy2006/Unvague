@@ -13,9 +13,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const DESCRIPTION =
+  "Paste a client's message or WhatsApp chat. See what is confirmed, unclear or missing, with the client's exact words, and what to ask next.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://unvague-roan.vercel.app"),
   title: "Unvague — clear project briefs",
-  description: "Paste a client request. See what is confirmed, unclear or missing, and what to ask next.",
+  description: DESCRIPTION,
+  openGraph: {
+    title: "Unvague — clear project briefs, without guessing",
+    description: DESCRIPTION,
+    url: "/",
+    siteName: "Unvague",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: "Unvague — clear project briefs, without guessing", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

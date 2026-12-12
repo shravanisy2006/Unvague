@@ -200,7 +200,8 @@ const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] 
       { label: "README", href: `${REPO}#readme` },
       { label: "Evaluation results", href: `${REPO}/blob/main/eval/results/latest.md` },
       { label: "Source code", href: REPO },
-      { label: "Privacy and safety", href: `${REPO}#privacy-and-safety` },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms of use", href: "/terms" },
     ],
   },
 ];

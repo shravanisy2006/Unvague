@@ -238,6 +238,8 @@ All four samples work without an AI key, because they use stored reviews that pa
 | `src/engine/replyResolver.ts`, `workspace.ts` | Client-reply pass and every state change the screens use |
 | `src/engine/prompt.ts`, `gemini.ts`, `src/app/api/` | Gemini prompts and client (server only), API and health routes |
 | `src/lib/pdfExport.ts`, `src/lib/pdf/` | Kickoff PDF and Markdown export |
+| `src/app/privacy/`, `src/app/terms/`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx` | Privacy and Terms pages, 404 page, share preview picture |
+| `.github/workflows/` | `ci.yml` runs lint, type check, tests, the template evaluation and a build on every push and pull request; `keep-warm.yml` pings the site |
 | `src/components/`, `src/hooks/`, `src/app/page.tsx` | All screens: the 5-step tool, landing page, story and footer |
 | `src/data/` | Samples and their stored reviews; `templates.ts` (business types, sections, questions); `sampleChat.ts` |
 | `src/types/briefready.ts` | Round 3 shared contract (business types, chats, answer link) |
@@ -257,6 +259,8 @@ All four samples work without an AI key, because they use stored reviews that pa
 - **Rate limit per server instance.** The limit (12 requests a minute per IP) lives in memory, so it resets when Vercel starts a new instance. A shared limit needs a store such as Redis, which we left out to keep "no database".
 - **Free AI tier.** Speed depends on Google's load; on a bad day a review can take 10–20 seconds. The samples never depend on it.
 - **English and Hinglish only** for the vague-word list.
+- **Saved in one browser only.** Work does not follow you to another device, and clearing browser data deletes it.
+- **Free AI tier and privacy.** Text sent on the free tier may be used by Google to improve its products; a paid tier would keep it out of that.
 
 ## Roadmap
 
@@ -264,11 +268,12 @@ All four samples work without an AI key, because they use stored reviews that pa
 - Answers that come back to the freelancer without copy and paste (would need storage, so only with consent).
 - More business types (events, NGOs, portfolios) and Hindi and Marathi detection words.
 - A shared rate limit.
+- A paid AI tier, so client text is not used by Google to improve its products.
 
 ## Privacy and safety
 
-- Nothing is stored. There is no database and no account; the review lives in your browser tab.
-- The pasted text is sent only to the Gemini API for analysis, and it is never logged.
+- Nothing is stored on our server. There is no database and no account. Your current review is saved **only in your own browser** (local storage), so a refresh keeps your work; **Clear saved review** deletes it.
+- The pasted text is sent only to the Gemini API for analysis, and our server never logs it. We use Gemini's **free tier**, whose terms let Google use what is sent to improve its products (people at Google may read it), so the site asks users not to paste anything confidential. The full wording is on the site's [Privacy](https://unvague-roan.vercel.app/privacy) page; there is also a [Terms of use](https://unvague-roan.vercel.app/terms) page.
 - Emails and phone numbers can be replaced with placeholders before the text leaves the browser (for chats, in each message).
 - Chats are read in the browser; only the chosen client's messages are sent for review.
 - The client answer link keeps everything after `#`, which browsers never send to a server; the answers page saves and sends nothing.
@@ -300,6 +305,7 @@ From the git history (times in IST). Round 1 plan submitted on 4 Dec.
 | 8 Dec, 19:20–19:42 | Live site slow or failing when Gemini was overloaded: retry, backup model in parallel, instant stored samples | Shravani |
 | 8 Dec, 21:04–21:46 | Review feedback: event-date and one-word-quote rules; questions ranked by what blocks work; stored/live labels; security headers; animations that pause and stop; darker text; second evaluation (12 cases); specific questions with example options | Shravani |
 | 9 Dec | Round 2 submitted (form, report, three improvements) | Shravani |
+| 12 Dec | Privacy and Terms pages with an honest note on the Gemini free tier; review saved in the browser; checks on every push (GitHub Actions); 404 page and share preview | Shravani |
 | 12 Dec | Round 3 engine: business-type templates, must-have sections and template eval runner; WhatsApp chat import, several quotes per decision and change flags; client answer link; *Content needed* rule; 4 chat eval cases | Shravani |
 
 ## Team and contributions
