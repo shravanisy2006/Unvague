@@ -1,7 +1,7 @@
 // Front page: one-line pitch with a one-click WhatsApp demo, then the working tool
 // straight away, the walkthrough video (once recorded), how it works and the proof.
 
-import { Storyline } from "@/components/landing/Storyline";
+import { StorySection } from "@/components/landing/Story";
 import { UnvagueWorkspace } from "@/components/UnvagueWorkspace";
 import { BriefAnatomy } from "@/components/landing/BriefAnatomy";
 import { CapabilitiesSection, GapSection, ProblemSection } from "@/components/landing/Editorial";
@@ -20,7 +20,7 @@ export default function Home() {
         <DemoVideo />
         <ProblemSection />
         <GapSection />
-        <Storyline />
+        <StorySection />
         <CapabilitiesSection />
         <BriefAnatomy />
         <HowItWorks />
