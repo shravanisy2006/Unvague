@@ -15,7 +15,7 @@ export function StoryTrack({ children, count }: { children: ReactNode; count: nu
     const onScroll = () => {
       const card = el.querySelector("li");
       if (!card) return;
-      const step = card.getBoundingClientRect().width + 20; // card width + gap
+      const step = card.getBoundingClientRect().width + 16; // card width + gap
       setIndex(Math.min(count - 1, Math.round(el.scrollLeft / step)));
     };
     el.addEventListener("scroll", onScroll, { passive: true });
@@ -27,14 +27,14 @@ export function StoryTrack({ children, count }: { children: ReactNode; count: nu
     const card = el?.querySelector("li");
     if (!el || !card) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * (card.getBoundingClientRect().width + 20), behavior: reduce ? "auto" : "smooth" });
+    el.scrollBy({ left: dir * (card.getBoundingClientRect().width + 16), behavior: reduce ? "auto" : "smooth" });
   }
 
   const btn =
     "grid h-11 w-11 place-items-center rounded-full border border-black/15 bg-white text-lg text-[#0b0b0c] transition-colors hover:bg-black/[0.04] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0c]";
 
   return (
-    <div className="mt-14">
+    <div className="mt-10">
       <div className="flex items-center justify-between gap-4">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-black/70" aria-live="polite">
           Chapter {index + 1} of {count}
@@ -58,7 +58,7 @@ export function StoryTrack({ children, count }: { children: ReactNode; count: nu
         ref={ref}
         tabIndex={0}
         aria-label="The story, one chapter at a time"
-        className="-mx-5 mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 [scrollbar-width:thin] motion-reduce:scroll-auto sm:-mx-8 sm:scroll-px-8 sm:px-8 focus-visible:outline-none"
+        className="-mx-5 mt-6 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto scroll-smooth px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden motion-reduce:scroll-auto sm:-mx-8 sm:scroll-px-8 sm:px-8 focus-visible:outline-none"
       >
         {children}
       </ol>
