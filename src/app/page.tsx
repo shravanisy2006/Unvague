@@ -3,7 +3,6 @@
 
 import { StorySection } from "@/components/landing/Story";
 import { UnvagueWorkspace } from "@/components/UnvagueWorkspace";
-import { BriefAnatomy } from "@/components/landing/BriefAnatomy";
 import { CapabilitiesSection, GapSection, ProblemSection } from "@/components/landing/Editorial";
 import { DemoVideo, Hero, HowItWorks, LandingNav, ProofSection, SiteFooter, TryItIntro } from "@/components/landing/Landing";
 
@@ -22,7 +21,6 @@ export default function Home() {
         <GapSection />
         <StorySection />
         <CapabilitiesSection />
-        <BriefAnatomy />
         <HowItWorks />
         <ProofSection />
       </main>

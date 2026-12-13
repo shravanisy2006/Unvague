@@ -156,39 +156,43 @@ export function GapSection() {
   );
 }
 
-const CAPABILITIES: { tag: string; title: ReactNode; body: string; href: string; cta: string }[] = [
+const CAPABILITIES: { tag: string; title: ReactNode; body: string; result: string; href: string; cta: string }[] = [
   {
-    tag: "WhatsApp chats",
+    tag: "Improvement 1 · WhatsApp chats",
     title: (
       <>
         Every change, <Mark>caught</Mark>
       </>
     ),
     body: "Paste or upload a chat export. Each quote links to its message and time, and when a later message changes an earlier one, both are shown until someone decides.",
+    result: "2 / 2 client changes caught · 20 / 20 quotes linked to their message",
     href: "#demo",
     cta: "See the chat demo",
   },
   {
-    tag: "Business templates",
-    title: (
-      <>
-        The pages you&apos;d <Mark>forget</Mark>
-      </>
-    ),
-    body: "Café, school, shop, service or campaign: each has its must-have sections and its own questions. Cart and returns policy for a shop, admissions and notices for a school.",
-    href: "/app",
-    cta: "Try it on your own client",
-  },
-  {
-    tag: "Client answer link",
+    tag: "Improvement 2 · Client answer link",
     title: (
       <>
         Answers in <Mark>one go</Mark>
       </>
     ),
     body: "Send a link with the top questions and tap-able options. The client copies their answers back, and they are checked like any reply. Nothing is stored on a server.",
+    result: "Up to 5 questions in the link · same checks as any reply",
     href: "/#example",
     cta: "See it in the example, step 3",
+  },
+
+  {
+    tag: "Improvement 3 · Business templates",
+    title: (
+      <>
+        The pages you&apos;d <Mark>forget</Mark>
+      </>
+    ),
+    body: "Café, school, shop, service or campaign: each has its must-have sections and its own questions. Cart and returns policy for a shop, admissions and notices for a school.",
+    result: "30 hand-labelled cases · gaps raised to the client 0% → 93%",
+    href: "/app",
+    cta: "Try it on your own client",
   },
 ];
 
@@ -197,12 +201,15 @@ export function CapabilitiesSection() {
     <section id="capabilities" aria-labelledby="cap-title" className="scroll-mt-16 border-t border-black/10 bg-white">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
         <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-          <h2 id="cap-title" className={`${SERIF} text-5xl leading-[1.02] sm:text-6xl ${INK}`}>
-            Everything a kickoff <Mark>actually needs.</Mark>
-          </h2>
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#0b0b0c]/65">New in Round 3</p>
+            <h2 id="cap-title" className={`mt-5 ${SERIF} text-5xl leading-[1.02] sm:text-6xl ${INK}`}>
+              Three improvements, <Mark>all built.</Mark>
+            </h2>
+          </div>
           <p className="text-base leading-relaxed text-[#0b0b0c]/70">
-            Three capabilities built for real client work, on top of the review. Each one is checked by code, so the AI
-            never gets the last word.
+            What we promised in Round 2 and added on top of the review. Each one is checked by code, so the AI never gets
+            the last word.
           </p>
         </div>
         <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-black/10 bg-black/10 md:grid-cols-3">
@@ -211,6 +218,7 @@ export function CapabilitiesSection() {
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0b0b0c]/65">{c.tag}</p>
               <h3 className={`mt-4 ${SERIF} text-4xl leading-[1.05] ${INK}`}>{c.title}</h3>
               <p className="mt-4 flex-1 text-sm leading-relaxed text-[#0b0b0c]/75">{c.body}</p>
+              <p className="mt-5 border-t border-black/10 pt-3 font-mono text-[12px] leading-relaxed text-[#0b0b0c]">{c.result}</p>
               <Link href={c.href} className="mt-6 text-sm font-semibold text-[#0b0b0c] underline-offset-4 hover:underline">
                 {c.cta} →
               </Link>

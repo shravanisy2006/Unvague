@@ -1,9 +1,10 @@
-// The story: one freelancer, one café message, two endings. Each chapter comes
-// into focus as you scroll. All people and messages are fictional.
+// The story: one freelancer, one café message, two endings, told left to right as a
+// track of chapter cards. All people and messages are fictional.
 
 import { Cast, SceneAnswer, SceneHeard, SceneKickoff, SceneLens, SceneMessage, SceneTrouble } from "./Characters";
 import { PauseWhenHidden } from "./PauseWhenHidden";
 import { Reveal } from "./Reveal";
+import { StoryTrack } from "./StoryTrack";
 
 const INK = "text-[#0b0b0c]";
 
@@ -40,15 +41,17 @@ function Chapter({
 }) {
   const dot =
     tone === "bad" ? "bg-[#e5484d]" : tone === "good" ? "bg-[#ffe14d] ring-2 ring-[#0b0b0c]" : "bg-[#0b0b0c]";
+  const card =
+    tone === "bad" ? "border-[#e5484d]/30 bg-[#fff7f7]" : tone === "good" ? "border-black/15 bg-white" : "border-black/10 bg-white";
   return (
-    <li className="relative grid gap-6 pb-24 pl-8 last:pb-0 md:grid-cols-[20rem_1fr] md:gap-12 md:pl-0">
-      <span aria-hidden="true" className={`absolute left-[-5px] top-2 h-2.5 w-2.5 rounded-full md:left-[19.6rem] ${dot}`} />
-      <Reveal>
+    <li className={`flex w-[85vw] max-w-[25rem] shrink-0 snap-start flex-col rounded-2xl border p-6 sm:p-7 ${card}`}>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-black/70">{stamp}</p>
-        <h3 className={`mt-3 font-display text-3xl font-bold leading-[1.05] tracking-[-0.03em] md:pr-8 ${INK}`}>{title}</h3>
-        {scene ? <div className="mt-5 md:pr-6">{scene}</div> : null}
-      </Reveal>
-      <div className="md:pl-12">{children}</div>
+      </div>
+      <h3 className={`mt-3 font-display text-2xl font-bold leading-[1.08] tracking-[-0.03em] sm:text-[1.7rem] ${INK}`}>{title}</h3>
+      {scene ? <div className="mt-4 [&_svg]:max-h-44 [&_svg]:w-auto">{scene}</div> : null}
+      <div className="mt-5">{children}</div>
     </li>
   );
 }
@@ -79,11 +82,10 @@ export function StorySection() {
           </div>
         </Reveal>
 
-        <ol className="relative mt-16 border-l border-black/10 md:border-l-0">
-          <span aria-hidden="true" className="absolute bottom-0 left-[20rem] top-0 hidden w-px bg-black/10 md:block" />
+        <StoryTrack count={6}>
 
           <Chapter scene={<SceneMessage />} stamp="Monday · 9:14 pm" title="The message arrives.">
-            <Reveal delay={150} className="max-w-md space-y-2">
+            <Reveal delay={150} className="space-y-2">
               <Bubble from="client" time="9:14">
                 Hi! Need a modern website for my café. Keep it simple, just a few pages. Can you do it ASAP? Will send photos
                 later.
@@ -96,21 +98,21 @@ export function StorySection() {
 
           <Chapter scene={<SceneHeard />} stamp="Monday · 9:21 pm" title={<>What Meera <span className="blur-breathe inline-block">heard.</span></>}>
             <Reveal delay={150}>
-              <ul className="flex max-w-lg flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-2">
                 {GUESSES.map((g) => (
                   <li key={g} className="rounded-full border border-dashed border-black/25 px-3 py-1.5 font-mono text-sm text-black/70">
                     {g}
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 max-w-md text-base text-black/70">
+              <p className="mt-5 text-base text-black/70">
                 It feels like a plan. <b className="text-[#0b0b0c]">Kabir never said any of it.</b>
               </p>
             </Reveal>
           </Chapter>
 
           <Chapter scene={<SceneTrouble />} stamp="Three weeks later" title="The plan meets the client." tone="bad">
-            <Reveal delay={150} className="max-w-md space-y-2">
+            <Reveal delay={150} className="space-y-2">
               <Bubble from="client" time="11:02">Where is the menu page? 😕</Bubble>
               <Bubble from="client" time="11:03">And I said ASAP. I meant before Christmas.</Bubble>
               <Bubble from="client" time="11:05">Can we add online ordering? Should be small.</Bubble>
@@ -125,7 +127,7 @@ export function StorySection() {
 
           <Chapter scene={<SceneLens />} stamp="Rewind · Monday · 9:15 pm" title={<>Same message. <span className="bg-[#ffe14d] px-1">Through Unvague.</span></>} tone="good">
             <Reveal delay={100}>
-              <p className="max-w-md text-[17px] leading-[2] text-black/70">
+              <p className="text-[17px] leading-[2] text-black/70">
                 Hi! Need a <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">modern</mark> website for my café. Keep it{" "}
                 <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">simple</mark>, just{" "}
                 <mark className="bg-[#ffe14d] px-0.5 text-[#0b0b0c]">a few pages</mark>. Can you do it{" "}
@@ -133,14 +135,14 @@ export function StorySection() {
               </p>
             </Reveal>
             <Reveal delay={300}>
-              <div className="mt-6 flex max-w-md items-center justify-between border-y border-black/10 py-3">
+              <div className="mt-6 flex items-center justify-between border-y border-black/10 py-3">
                 <span className="font-mono text-xs uppercase tracking-[0.14em] text-black/70">Kickoff gate</span>
                 <span className="font-mono text-sm font-semibold text-[#e5484d]">Not ready · 2 blockers</span>
               </div>
             </Reveal>
             <Reveal delay={450}>
               <p className="mt-6 font-mono text-xs uppercase tracking-[0.14em] text-black/70">Meera sends 4 questions</p>
-              <ol className="mt-3 max-w-md space-y-2">
+              <ol className="mt-3 space-y-2">
                 {QUESTIONS.map((q, i) => (
                   <li key={q} className="flex gap-3 text-[15px] leading-snug text-[#0b0b0c]">
                     <span className="font-mono text-xs text-black/70">{i + 1}.</span>
@@ -152,14 +154,14 @@ export function StorySection() {
           </Chapter>
 
           <Chapter scene={<SceneAnswer />} stamp="Tuesday · 8:40 am" title="Kabir answers. In his own words." tone="good">
-            <Reveal delay={150} className="max-w-md space-y-2">
+            <Reveal delay={150} className="space-y-2">
               <Bubble from="client" time="8:40">
                 Live by 15 January. Pages: Home, Menu, About and Contact. No online ordering for now. I&apos;ll send the menu
                 text.
               </Bubble>
             </Reveal>
             <Reveal delay={350}>
-              <div className="mt-6 flex max-w-md items-end justify-between">
+              <div className="mt-6 flex items-end justify-between">
                 <div>
                   <p className="font-mono text-xs uppercase tracking-[0.14em] text-black/70">Brief readiness</p>
                   <p className={`font-display text-6xl font-extrabold tracking-[-0.04em] ${INK}`}>
@@ -173,13 +175,13 @@ export function StorySection() {
 
           <Chapter scene={<SceneKickoff />} stamp="Tuesday · 9:00 am" title="Work starts. Nobody guessed." tone="good">
             <Reveal delay={150}>
-              <ul className="max-w-md space-y-2 font-mono text-sm">
+              <ul className="space-y-2 font-mono text-sm">
                 <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/70">Deadline</span><span>15 January</span></li>
                 <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/70">Pages</span><span>Home, Menu, About, Contact</span></li>
                 <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/70">Ordering</span><span>Not now</span></li>
                 <li className="flex justify-between border-b border-black/10 pb-2"><span className="text-black/70">Style</span><span className="text-[#e5484d]">To be confirmed</span></li>
               </ul>
-              <p className="mt-5 max-w-md text-base text-black/70">
+              <p className="mt-5 text-base text-black/70">
                 Even the one thing still vague is written down as vague. Meera downloads the kickoff PDF, and Kabir signs off on
                 exactly what he said.
               </p>
@@ -191,7 +193,7 @@ export function StorySection() {
               </a>
             </Reveal>
           </Chapter>
-        </ol>
+        </StoryTrack>
       </PauseWhenHidden>
     </section>
   );
